@@ -126,10 +126,9 @@ public class DialerInCallService extends InCallService {
             call.registerCallback(callback);
             boolean ringing = call.getDetails().getState() == Call.STATE_RINGING;
             boolean quiet = !ringing && CallLoopService.isRunning() && notifOnly();
-            boolean banner = ringing && bannerMode();
             if (!quiet) {
-                if (!banner) {
-                    openUi(ringing ? "ring" : "show");
+                if (!ringing) {
+                    openUi("show");
                 }
             }
             refresh();
@@ -224,9 +223,6 @@ public class DialerInCallService extends InCallService {
                     .setPriority(Notification.PRIORITY_HIGH);
 
             if (ringing) {
-                if (!bannerMode()) {
-                    b.setFullScreenIntent(openPi, true);
-                }
                 Intent ans = new Intent(this, InCallActivity.class);
                 ans.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 ans.putExtra("act", "answer");
