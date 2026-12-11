@@ -25,6 +25,8 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.telephony.PhoneStateListener;
+import android.telephony.TelephonyManager;
 import android.telecom.TelecomManager;
 import android.telephony.TelephonyManager;
 
@@ -83,6 +85,8 @@ public class CallLoopService extends Service {
     }
 
     private volatile boolean stopFlag = false;
+    private volatile boolean incomingRinging = false;
+    private PhoneStateListener phoneWatch = null;
     private Thread worker = null;
     private String number = "";
     private int intervalSec = 60;
@@ -102,6 +106,7 @@ public class CallLoopService extends Service {
         super.onCreate();
         makeChannel();
         loadPrefs();
+        watchPhoneState();
     }
 
     @Override
@@ -199,6 +204,21 @@ public class CallLoopService extends Service {
             }
             if (stopFlag) {
                 break;
+            }
+            boolean told = false;
+            while (!stopFlag && userBusy()) {
+                if (!told) {
+                    say("Call par ho - loop rukka hai", null);
+                    push("Loop paused", "Aap call par ho - agli call nahi laga rahe");
+                    told = true;
+                }
+                sleep(1000);
+            }
+            if (stopFlag) {
+                break;
+            }
+            if (told) {
+                push("Call Loop chalu", "Loop wapas chalu");
             }
             attempt++;
             int n = attempt;
@@ -412,6 +432,42 @@ public class CallLoopService extends Service {
                     && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    private boolean userBusy() {
+        try {
+            if (holdsDialerRole()) {
+                if (DialerInCallService.ringingNow()) {
+                    return true;
+                }
+                if (DialerInCallService.liveCallCount() > 1) {
+                    return true;
+                }
+            }
+            return incomingRinging;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void watchPhoneState() {
+        try {
+            if (phoneWatch != null) {
+                return;
+            }
+            TelephonyManager tm = (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm == null) {
+                return;
+            }
+            phoneWatch = new PhoneStateListener() {
+                @Override
+                public void onCallStateChanged(int state, String number) {
+                    incomingRinging = state == TelephonyManager.CALL_STATE_RINGING;
+                }
+            };
+            tm.listen(phoneWatch, PhoneStateListener.LISTEN_CALL_STATE);
+        } catch (Throwable ignored) {
         }
     }
 
