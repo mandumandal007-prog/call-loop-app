@@ -1,4 +1,3 @@
-# trigger v1.44b
 name: Apply source archive
 on:
   workflow_dispatch:
@@ -17,6 +16,10 @@ jobs:
       - name: Extract newest archive over the repository
         run: |
           set -e
+          if ! ls _src/*.zip >/dev/null 2>&1; then
+            echo "no archive to apply"
+            exit 0
+          fi
           ZIP=$(ls -1t _src/*.zip | head -1)
           echo "zip=$ZIP"
           rm -rf /tmp/src && mkdir -p /tmp/src
@@ -34,4 +37,6 @@ jobs:
       - name: Start the APK build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run build.yml --ref main
+        run: |
+          sleep 20
+          gh workflow run build.yml --ref main
