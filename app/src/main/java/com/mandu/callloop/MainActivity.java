@@ -64,6 +64,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private static final int T_RETRY = 10;
     private static final int T_SETTLE = 11;
     private static final int T_FAILSTOP = 12;
+    private static final int T_CRASHSHARE = 13;
 
     private EditText numIn;
     private EditText gapIn;
@@ -91,8 +92,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private TextView spkChip;
     private boolean liveTickStarted = false;
     private final List<String> lines = new ArrayList<String>();
-    private final Button[] toggles = new Button[13];
-    private final boolean[] flags = new boolean[13];
+    private final Button[] toggles = new Button[14];
+    private final boolean[] flags = new boolean[14];
     private EditText cutSecIn;
     private Button mode1Btn;
     private Button mode2Btn;
@@ -137,11 +138,12 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 return;
             }
             LoopApp.clearCrash(this);
-            new android.app.AlertDialog.Builder(this)
+            android.app.AlertDialog.Builder bld = new android.app.AlertDialog.Builder(this)
                     .setTitle("Pichhli baar app band ho gayi thi")
                     .setMessage(crash.length() > 1800 ? crash.substring(0, 1800) + "..." : crash)
-                    .setPositiveButton("Theek hai", null)
-                    .setNeutralButton("Share", new android.content.DialogInterface.OnClickListener() {
+                    .setPositiveButton("Theek hai", null);
+            if (getSharedPreferences("loop", MODE_PRIVATE).getBoolean("crashShare", true)) {
+                bld.setNeutralButton("Share", new android.content.DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(android.content.DialogInterface d, int w) {
                             try {
@@ -153,8 +155,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                             } catch (Throwable ignored) {
                             }
                         }
-                    })
-                    .show();
+                    });
+            }
+            bld.show();
         } catch (Throwable ignored) {
         }
     }
@@ -731,6 +734,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         toggleRow(cFeat, T_BOOT, "Restart ke baad chalu",
                 "Phone restart ho aur loop pehle chalu tha to apne aap shuru ho jayega.");
 
+        toggleRow(cFeat, T_CRASHSHARE, "Crash report share button",
+                "App band hone ke baad jo error dialog aata hai, usme Share button dikhega taaki error bhej sako. OFF karne par sirf Theek hai rahega.");
+
         toggleRow(cFeat, T_FAILSTOP, "5 fail par loop band",
                 "Agar lagatar 5 call lag hi na paye (network ya SIM problem) to loop khud band ho jayega aur bata dega. OFF karne par loop chalta rahega.");
 
@@ -835,7 +841,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     }
 
     private void refreshFeatures() {
-        for (int i = 0; i < 13; i++) {
+        for (int i = 0; i < 14; i++) {
             Button b = toggles[i];
             if (b == null) {
                 continue;
@@ -1195,6 +1201,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 .putBoolean("retryDelay", flags[T_RETRY])
                 .putBoolean("settleDelay", flags[T_SETTLE])
                 .putBoolean("failStop", flags[T_FAILSTOP])
+                .putBoolean("crashShare", flags[T_CRASHSHARE])
                 .putInt("autoCutSec", parseInt(cutSecIn.getText().toString(), 30))
                 .putInt("timerMode", timerMode)
                 .apply();
@@ -1220,6 +1227,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         flags[T_RETRY] = p.getBoolean("retryDelay", true);
         flags[T_SETTLE] = p.getBoolean("settleDelay", true);
         flags[T_FAILSTOP] = p.getBoolean("failStop", true);
+        flags[T_CRASHSHARE] = p.getBoolean("crashShare", true);
         cutSecIn.setText(String.valueOf(p.getInt("autoCutSec", 30)));
         timerMode = p.getInt("timerMode", 2);
         unitBtn.setText(unitMinutes ? "minute" : "second");
