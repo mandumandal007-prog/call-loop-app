@@ -92,10 +92,19 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        applyTheme(this);
-        startLiveTick();
-        buildUi();
-        loadPrefs();
+        try {
+            applyTheme(this);
+        } catch (Throwable ignored) {
+        }
+        try {
+            buildUi();
+        } catch (Throwable t) {
+            showStartupError(t);
+        }
+        try {
+            loadPrefs();
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -301,6 +310,23 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 h.postDelayed(this, 800);
             }
         }, 800);
+    }
+
+    private void showStartupError(Throwable t) {
+        try {
+            ScrollView sc = new ScrollView(this);
+            TextView tv = new TextView(this);
+            tv.setText("App khul gaya, par screen banane me dikkat aayi:\n\n"
+                    + t.getClass().getSimpleName() + ": " + t.getMessage()
+                    + "\n\nIska screenshot bhej do, main turant fix kar dunga.");
+            tv.setTextColor(0xFFEAF3FB);
+            tv.setTextSize(13f);
+            tv.setPadding(dp(18), dp(40), dp(18), dp(18));
+            sc.setBackgroundColor(0xFF0B1622);
+            sc.addView(tv);
+            setContentView(sc);
+        } catch (Throwable ignored) {
+        }
     }
 
     private void buildUi() {
@@ -567,6 +593,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         refreshRole();
         refreshFeatures();
         refreshTimerMode();
+        refreshLive();
     }
 
     private void toggleRow(LinearLayout parent, int which, String label, String hint) {
@@ -983,5 +1010,6 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         unitBtn.setText(unitMinutes ? "minute" : "second");
         refreshFeatures();
         refreshTimerMode();
+        refreshLive();
     }
 }
