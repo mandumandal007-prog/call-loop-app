@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.telecom.Call;
 import android.telecom.CallAudioState;
 import android.telecom.InCallService;
@@ -124,8 +125,11 @@ public class DialerInCallService extends InCallService {
             call.registerCallback(callback);
             boolean ringing = call.getDetails().getState() == Call.STATE_RINGING;
             boolean quiet = !ringing && CallLoopService.isRunning() && notifOnly();
+            boolean banner = ringing && bannerMode();
             if (!quiet) {
-                openUi(ringing ? "ring" : "show");
+                if (!banner) {
+                    openUi(ringing ? "ring" : "show");
+                }
             }
             refresh();
         } catch (Throwable ignored) {
@@ -150,6 +154,23 @@ public class DialerInCallService extends InCallService {
             refresh();
         } catch (Throwable ignored) {
         }
+    }
+
+    /** true when the user asked for a heads-up banner instead of the full-screen call UI. */
+    private boolean bannerMode() {
+        try {
+            if (getSharedPreferences("loop", MODE_PRIVATE).getInt("incomingUi", 0) == 1) {
+                return true;
+            }
+            if (Build.VERSION.SDK_INT >= 34) {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null && !nm.canUseFullScreenIntent()) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private boolean notifOnly() {
@@ -202,7 +223,9 @@ public class DialerInCallService extends InCallService {
                     .setPriority(Notification.PRIORITY_HIGH);
 
             if (ringing) {
-                b.setFullScreenIntent(openPi, true);
+                if (!banner) {
+                    b.setFullScreenIntent(openPi, true);
+                }
                 Intent ans = new Intent(this, InCallActivity.class);
                 ans.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 ans.putExtra("act", "answer");
