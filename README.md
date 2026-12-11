@@ -13,7 +13,7 @@ Ek chhota Android app: ek phone number aur ek time set karo, app us number par b
 
 Har build par APK yahan milti hai:
 
-`Releases` tab -> `v1.0.0` -> `call-loop.apk`
+`Releases` tab -> `v1.1.0` -> `call-loop.apk`
 
 ## Phone me pehli baar setup (ek hi baar)
 
@@ -35,3 +35,17 @@ Realme/Oppo phone me extra: Settings -> Battery -> App battery management -> Cal
 ## Build
 
 GitHub Actions par har push par APK banti hai (`.github/workflows/build.yml`) aur release me upload hoti hai.
+
+## Default dialer (v1.1)
+
+App me ek row hai **Default dialer banao**. Us par tap karo aur Android ke dialog me allow karo. Uske baad:
+
+- Call ka screen app khud dikhayega (number, Cut, Mute, Speaker) - phone ka apna in-call screen nahi aayega.
+- Aa rahi call bhi app ke apne screen par dikhegi, Answer/Decline ke saath.
+- Ye optional hai. Default dialer na banao to sab kuch pehle jaisa chalta rahega.
+
+Dhyan rakho: ek time par phone me sirf ek hi default dialer ho sakta hai. Wapas phone ka normal dialer chahiye to wahi row phir tap karo.
+
+## Pehle wali app install ki thi?
+
+v1.1 ka signing key badal gaya hai, isliye pehle **purani Call Loop uninstall karo**, phir nayi APK install karo. Warna phone "App not installed" bolega.
