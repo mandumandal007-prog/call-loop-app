@@ -224,7 +224,7 @@ public class DialerInCallService extends InCallService {
                     .setPriority(Notification.PRIORITY_HIGH);
 
             if (ringing) {
-                if (!banner) {
+                if (!bannerMode()) {
                     b.setFullScreenIntent(openPi, true);
                 }
                 Intent ans = new Intent(this, InCallActivity.class);
@@ -330,7 +330,9 @@ public class DialerInCallService extends InCallService {
         try {
             DialerInCallService s = instance;
             if (s != null) {
-                s.playDtmfTone(c);
+                java.lang.reflect.Method m = android.telecom.InCallService.class
+                        .getMethod("playDtmfTone", char.class);
+                m.invoke(s, c);
             }
         } catch (Throwable ignored) {
         }
@@ -340,7 +342,9 @@ public class DialerInCallService extends InCallService {
         try {
             DialerInCallService s = instance;
             if (s != null) {
-                s.stopDtmfTone();
+                java.lang.reflect.Method m = android.telecom.InCallService.class
+                        .getMethod("stopDtmfTone");
+                m.invoke(s);
             }
         } catch (Throwable ignored) {
         }
