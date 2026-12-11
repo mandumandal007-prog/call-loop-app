@@ -10,8 +10,13 @@ public class LoopTileService extends TileService {
 
     @Override
     public void onStartListening() {
+        try {
         super.onStartListening();
         sync();
+    
+        } catch (Throwable t) {
+            android.util.Log.e("CallLoop", "tile listen", t);
+        }
     }
 
     @Override
