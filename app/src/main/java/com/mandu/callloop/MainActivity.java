@@ -59,6 +59,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private static final int T_HOLD = 5;
     private static final int T_TICK = 6;
     private static final int T_CUTCONN = 7;
+    private static final int T_VIBE = 8;
 
     private EditText numIn;
     private EditText gapIn;
@@ -86,8 +87,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private TextView spkChip;
     private boolean liveTickStarted = false;
     private final List<String> lines = new ArrayList<String>();
-    private final Button[] toggles = new Button[8];
-    private final boolean[] flags = new boolean[8];
+    private final Button[] toggles = new Button[9];
+    private final boolean[] flags = new boolean[9];
     private EditText cutSecIn;
     private Button mode1Btn;
     private Button mode2Btn;
@@ -713,6 +714,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         toggleRow(cFeat, T_BOOT, "Restart ke baad chalu",
                 "Phone restart ho aur loop pehle chalu tha to apne aap shuru ho jayega.");
 
+        toggleRow(cFeat, T_VIBE, "Call judne par vibrate",
+                "Call connect hote hi phone halka vibrate karega - screen dekhe bina pata chal jayega.");
+
         toggleRow(cFeat, T_CUTCONN, "Auto-cut connect ke baad se",
                 "Auto-cut ka time call judne ke baad se ginta hai, lagne ke baad se nahi. OFF karne par purana tarika - number lagne ke baad se.");
 
@@ -802,7 +806,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     }
 
     private void refreshFeatures() {
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 9; i++) {
             Button b = toggles[i];
             if (b == null) {
                 continue;
@@ -1157,6 +1161,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 .putBoolean("holdCall", flags[T_HOLD])
                 .putBoolean("tick1s", flags[T_TICK])
                 .putBoolean("cutFromConnect", flags[T_CUTCONN])
+                .putBoolean("vibrateConnect", flags[T_VIBE])
                 .putInt("autoCutSec", parseInt(cutSecIn.getText().toString(), 30))
                 .putInt("timerMode", timerMode)
                 .apply();
@@ -1177,6 +1182,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         flags[T_HOLD] = p.getBoolean("holdCall", false);
         flags[T_TICK] = p.getBoolean("tick1s", true);
         flags[T_CUTCONN] = p.getBoolean("cutFromConnect", true);
+        flags[T_VIBE] = p.getBoolean("vibrateConnect", true);
         cutSecIn.setText(String.valueOf(p.getInt("autoCutSec", 30)));
         timerMode = p.getInt("timerMode", 2);
         unitBtn.setText(unitMinutes ? "minute" : "second");

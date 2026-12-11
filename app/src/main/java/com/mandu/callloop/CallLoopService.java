@@ -24,6 +24,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.os.Vibrator;
 import android.provider.Settings;
 import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyManager;
@@ -361,6 +362,15 @@ public class CallLoopService extends Service {
 
  private void onConnected(int n) {
  say("Call #" + n + " connect hui", "Call #" + n + " connect " + now());
+ if (prefBool("vibrateConnect", true)) {
+ try {
+ Vibrator vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+ if (vib != null && vib.hasVibrator()) {
+ vib.vibrate(300);
+ }
+ } catch (Throwable ignored) {
+ }
+ }
  if (prefBool("muteCall", false)) {
  muteOn(true);
  }
