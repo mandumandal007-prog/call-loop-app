@@ -1,7 +1,13 @@
 package com.mandu.callloop;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -10,25 +16,34 @@ import android.os.Handler;
 import android.os.Looper;
 import android.telecom.Call;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+/** In-call screen: layered background, pulse ring, round icon controls. */
 public class InCallActivity extends Activity {
 
     private static volatile InCallActivity live = null;
 
     private TextView numTxt;
     private TextView stateTxt;
-    private Button answerBtn;
-    private Button declineBtn;
-    private Button endBtn;
-    private Button muteBtn;
-    private Button spkBtn;
-    private Button loopBtn;
+    private TextView loopTxt;
+    private View stateDot;
+    private View answerBtn;
+    private View declineBtn;
+    private View endBtn;
+    private View muteBtn;
+    private View spkBtn;
+    private View loopBtn;
+    private ImageView muteIco;
+    private ImageView spkIco;
+    private PulseRing ring;
+
     private final Handler tick = new Handler(Looper.getMainLooper());
     private final Runnable beat = new Runnable() {
         @Override
@@ -89,6 +104,9 @@ public class InCallActivity extends Activity {
         super.onResume();
         live = this;
         tick.post(beat);
+        if (ring != null) {
+            ring.start();
+        }
     }
 
     @Override
@@ -96,93 +114,206 @@ public class InCallActivity extends Activity {
         super.onPause();
         live = null;
         tick.removeCallbacks(beat);
+        if (ring != null) {
+            ring.stop();
+        }
     }
 
     private int dp(float v) {
         return (int) (v * getResources().getDisplayMetrics().density);
     }
 
-    private Button big(String text, int color) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(0xFFFFFFFF);
-        b.setTextSize(15f);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setAllCaps(false);
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(color);
-        g.setStroke(dp(3), 0x44FFFFFF);
-        b.setBackground(g);
-        return b;
+    // ---------------- background ----------------
+
+    /** Vertical gradient plus a soft radial glow, drawn once and cached by the canvas. */
+    private static final class GlowRoot extends FrameLayout {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int w = 0, h = 0;
+
+        GlowRoot(android.content.Context c) {
+            super(c);
+            setWillNotDraw(false);
+        }
+
+        @Override
+        protected void onSizeChanged(int nw, int nh, int ow, int oh) {
+            super.onSizeChanged(nw, nh, ow, oh);
+            w = nw;
+            h = nh;
+            paint.setShader(new android.graphics.LinearGradient(0, 0, 0, h,
+                    0xFF10263A, 0xFF050C14, Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        protected void onDraw(Canvas cv) {
+            cv.drawRect(0, 0, w, h, paint);
+            Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+            glow.setShader(new RadialGradient(w / 2f, h * 0.32f, Math.max(w, h) * 0.55f,
+                    new int[]{0x2A35D6A0, 0x00000000}, null, Shader.TileMode.CLAMP));
+            cv.drawCircle(w / 2f, h * 0.32f, Math.max(w, h) * 0.55f, glow);
+        }
     }
 
+    /** Slow expanding ring behind the number while a loop is running. */
+    private static final class PulseRing extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private ValueAnimator anim;
+        private float t = 0f;
+
+        PulseRing(android.content.Context c) {
+            super(c);
+            p.setStyle(Paint.Style.STROKE);
+        }
+
+        void start() {
+            if (anim != null && anim.isRunning()) {
+                return;
+            }
+            anim = ValueAnimator.ofFloat(0f, 1f);
+            anim.setDuration(2400);
+            anim.setRepeatCount(ValueAnimator.INFINITE);
+            anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator a) {
+                    t = (Float) a.getAnimatedValue();
+                    invalidate();
+                }
+            });
+            anim.start();
+        }
+
+        void stop() {
+            if (anim != null) {
+                anim.cancel();
+                anim = null;
+            }
+            t = 0f;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight();
+            float base = Math.min(w, h) * 0.34f;
+            float r = base + t * base * 0.55f;
+            p.setStrokeWidth(dp(1.6f));
+            p.setColor(0xFF35D6A0);
+            p.setAlpha((int) (110 * (1f - t)));
+            cv.drawCircle(w / 2f, h / 2f, r, p);
+            p.setAlpha((int) (60 * (1f - t)));
+            cv.drawCircle(w / 2f, h / 2f, r * 0.86f, p);
+        }
+
+        private float dp(float v) {
+            return v * getResources().getDisplayMetrics().density;
+        }
+    }
+
+    // ---------------- ui ----------------
+
     private void build() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0B1622);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(22), dp(56), dp(22), dp(28));
+        GlowRoot root = new GlowRoot(this);
         setContentView(root);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(dp(22), dp(46), dp(22), dp(26));
+        root.addView(col, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView cap = new TextView(this);
         cap.setText("CALL LOOP DIALER");
-        cap.setTextColor(0xFF93A9BF);
+        cap.setTextColor(0xFF8FA6BE);
         cap.setTextSize(11f);
         cap.setTypeface(Typeface.DEFAULT_BOLD);
         cap.setLetterSpacing(0.22f);
-        root.addView(cap);
+        col.addView(cap);
 
+        FrameLayout hero = new FrameLayout(this);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(190));
+        hlp.topMargin = dp(10);
+        col.addView(hero, hlp);
+        ring = new PulseRing(this);
+        hero.addView(ring, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         numTxt = new TextView(this);
-        numTxt.setTextColor(0xFFEAF3FB);
-        numTxt.setTextSize(36f);
+        numTxt.setTextColor(0xFFF2F7FC);
+        numTxt.setTextSize(42f);
         numTxt.setTypeface(Typeface.DEFAULT_BOLD);
+        numTxt.setLetterSpacing(0.02f);
         numTxt.setGravity(Gravity.CENTER);
-        numTxt.setPadding(0, dp(18), 0, dp(8));
-        root.addView(numTxt);
+        hero.addView(numTxt, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        LinearLayout stateRow = new LinearLayout(this);
+        stateRow.setOrientation(LinearLayout.HORIZONTAL);
+        stateRow.setGravity(Gravity.CENTER_VERTICAL);
+        stateDot = new View(this);
+        GradientDrawable dotBg = new GradientDrawable();
+        dotBg.setShape(GradientDrawable.OVAL);
+        dotBg.setColor(0xFF35D6A0);
+        stateDot.setBackground(dotBg);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(8), dp(8));
+        dlp.rightMargin = dp(8);
+        stateRow.addView(stateDot, dlp);
         stateTxt = new TextView(this);
         stateTxt.setTextColor(0xFF35D6A0);
         stateTxt.setTextSize(15f);
         stateTxt.setTypeface(Typeface.DEFAULT_BOLD);
-        root.addView(stateTxt);
+        stateRow.addView(stateTxt);
+        col.addView(stateRow);
+
+        loopTxt = new TextView(this);
+        loopTxt.setTextColor(0xFF8FA6BE);
+        loopTxt.setTextSize(13f);
+        loopTxt.setGravity(Gravity.CENTER);
+        loopTxt.setPadding(0, dp(10), 0, 0);
+        col.addView(loopTxt);
 
         View spacer = new View(this);
-        root.addView(spacer, new LinearLayout.LayoutParams(
+        col.addView(spacer, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        LinearLayout row1 = new LinearLayout(this);
-        row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.setGravity(Gravity.CENTER);
-        answerBtn = big("Answer", 0xFF35D6A0);
-        declineBtn = big("Decline", 0xFFFF5C63);
-        endBtn = big("Cut", 0xFFFF5C63);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(130), dp(130));
-        blp.leftMargin = dp(8);
-        blp.rightMargin = dp(8);
-        row1.addView(answerBtn, blp);
-        row1.addView(declineBtn, new LinearLayout.LayoutParams(dp(130), dp(130)));
-        row1.addView(endBtn, new LinearLayout.LayoutParams(dp(130), dp(130)));
-        root.addView(row1);
+        endBtn = cutButton();
+        answerBtn = roundButton(R.drawable.ic_end, 0xFF35D6A0, 0xFFFFFFFF, 78);
+        declineBtn = roundButton(R.drawable.ic_end, 0xFFFF5C63, 0xFFFFFFFF, 78);
+        LinearLayout ringRow = new LinearLayout(this);
+        ringRow.setOrientation(LinearLayout.HORIZONTAL);
+        ringRow.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams r1 = new LinearLayout.LayoutParams(dp(78), dp(78));
+        r1.rightMargin = dp(26);
+        ringRow.addView(declineBtn, r1);
+        LinearLayout.LayoutParams r2 = new LinearLayout.LayoutParams(dp(78), dp(78));
+        r2.leftMargin = dp(26);
+        ringRow.addView(answerBtn, r2);
+        col.addView(ringRow);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(dp(104), dp(104));
+        elp.topMargin = dp(6);
+        col.addView(endBtn, elp);
 
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        row2.setGravity(Gravity.CENTER);
-        row2.setPadding(0, dp(18), 0, 0);
-        muteBtn = small();
-        spkBtn = small();
-        row2.addView(muteBtn);
-        row2.addView(spkBtn);
-        root.addView(row2);
+        LinearLayout ctlRow = new LinearLayout(this);
+        ctlRow.setOrientation(LinearLayout.HORIZONTAL);
+        ctlRow.setGravity(Gravity.CENTER);
+        ctlRow.setPadding(0, dp(20), 0, 0);
+        muteBtn = roundButton(R.drawable.ic_mic, 0xFF16283C, 0xFFEAF3FB, 66);
+        muteIco = (ImageView) ((FrameLayout) muteBtn).getChildAt(0);
+        spkBtn = roundButton(R.drawable.ic_spk, 0xFF16283C, 0xFFEAF3FB, 66);
+        spkIco = (ImageView) ((FrameLayout) spkBtn).getChildAt(0);
+        LinearLayout.LayoutParams m1 = new LinearLayout.LayoutParams(dp(66), dp(66));
+        m1.rightMargin = dp(14);
+        ctlRow.addView(muteBtn, m1);
+        LinearLayout.LayoutParams m2 = new LinearLayout.LayoutParams(dp(66), dp(66));
+        m2.leftMargin = dp(14);
+        ctlRow.addView(spkBtn, m2);
+        col.addView(ctlRow);
 
-        loopBtn = small();
-        loopBtn.setText("Loop band karo");
-        loopBtn.setTextColor(0xFFFF5C63);
+        loopBtn = quietButton("Loop band karo");
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
-        llp.topMargin = dp(14);
-        llp.gravity = Gravity.CENTER_HORIZONTAL;
-        root.addView(loopBtn, llp);
+        llp.topMargin = dp(22);
+        col.addView(loopBtn, llp);
 
         answerBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -230,25 +361,83 @@ public class InCallActivity extends Activity {
         });
     }
 
-    private Button small() {
-        Button b = new Button(this);
-        b.setTextSize(13f);
-        b.setAllCaps(false);
-        b.setTextColor(0xFFEAF3FB);
-        b.setMinWidth(0);
-        b.setMinHeight(0);
-        b.setPadding(dp(16), 0, dp(16), 0);
+    private View cutButton() {
+        FrameLayout wrap = new FrameLayout(this);
+        View halo = new View(this);
+        GradientDrawable hg = new GradientDrawable();
+        hg.setShape(GradientDrawable.OVAL);
+        hg.setColor(0x33FF5C63);
+        halo.setBackground(hg);
+        wrap.addView(halo, new FrameLayout.LayoutParams(dp(120), dp(120), Gravity.CENTER));
+        final View core = new View(this);
+        GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFFFF7A80, 0xFFE03131});
+        cg.setShape(GradientDrawable.OVAL);
+        cg.setStroke(dp(1), 0x55FFFFFF);
+        core.setBackground(cg);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER);
+        wrap.addView(core, clp);
+        ImageView ico = new ImageView(this);
+        ico.setImageResource(R.drawable.ic_end);
+        ico.setColorFilter(0xFFFFFFFF);
+        wrap.addView(ico, new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER));
+        pressFeedback(core);
+        return wrap;
+    }
+
+    private View roundButton(int iconRes, int fill, int tint, int size) {
+        FrameLayout f = new FrameLayout(this);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF1B2E45);
-        g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), 0xFF1E3450);
-        b.setBackground(g);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
-        lp.leftMargin = dp(6);
-        lp.rightMargin = dp(6);
-        b.setLayoutParams(lp);
-        return b;
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(fill);
+        g.setStroke(dp(1), 0x33FFFFFF);
+        f.setBackground(g);
+        ImageView ico = new ImageView(this);
+        ico.setImageResource(iconRes);
+        ico.setColorFilter(tint);
+        f.addView(ico, new FrameLayout.LayoutParams(dp(size * 0.42f), dp(size * 0.42f), Gravity.CENTER));
+        pressFeedback(f);
+        return f;
+    }
+
+    private View quietButton(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(0xFFFF8A8A);
+        t.setTextSize(13f);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(20), 0, dp(20), 0);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0x14FFFFFF);
+        g.setCornerRadius(dp(22));
+        g.setStroke(dp(1), 0x22FFFFFF);
+        t.setBackground(g);
+        pressFeedback(t);
+        return t;
+    }
+
+    private void pressFeedback(final View v) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View view, MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                    view.animate().scaleX(0.94f).scaleY(0.94f).setDuration(90).start();
+                } else if (e.getAction() == MotionEvent.ACTION_UP
+                        || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                }
+                return false;
+            }
+        });
+    }
+
+    private void styleRound(View v, boolean on) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(on ? 0xFF35D6A0 : 0xFF16283C);
+        g.setStroke(dp(1), on ? 0x00000000 : 0x33FFFFFF);
+        v.setBackground(g);
     }
 
     private void refresh() {
@@ -271,20 +460,42 @@ public class InCallActivity extends Activity {
         boolean ringing = state == Call.STATE_RINGING;
         if (ringing) {
             stateTxt.setText("Call aa rahi hai");
+            stateDot.setVisibility(View.VISIBLE);
         } else if (state == Call.STATE_ACTIVE) {
             stateTxt.setText("Call chalu hai");
+            stateDot.setVisibility(View.VISIBLE);
         } else if (state == Call.STATE_DIALING || state == Call.STATE_CONNECTING) {
             stateTxt.setText("Call lag rahi hai");
+            stateDot.setVisibility(View.VISIBLE);
         } else {
             stateTxt.setText("Call khatam ho rahi hai");
+            stateDot.setVisibility(View.INVISIBLE);
         }
-        answerBtn.setVisibility(ringing ? View.VISIBLE : View.GONE);
-        declineBtn.setVisibility(ringing ? View.VISIBLE : View.GONE);
-        endBtn.setVisibility(ringing ? View.GONE : View.VISIBLE);
-        muteBtn.setVisibility(ringing ? View.GONE : View.VISIBLE);
-        spkBtn.setVisibility(ringing ? View.GONE : View.VISIBLE);
-        muteBtn.setText(DialerInCallService.isMuted() ? "Unmute" : "Mute");
-        spkBtn.setText(DialerInCallService.isSpeaker() ? "Earpiece" : "Speaker");
-        loopBtn.setVisibility(CallLoopService.isRunning() ? View.VISIBLE : View.GONE);
+
+        boolean running = CallLoopService.isRunning();
+        String line = CallLoopService.cardStatus();
+        if (running) {
+            loopTxt.setText(line == null || line.isEmpty() ? "Loop chalu hai" : line);
+            ring.start();
+        } else {
+            loopTxt.setText("Loop band hai");
+            ring.stop();
+        }
+
+        boolean muted = DialerInCallService.isMuted();
+        boolean speaker = DialerInCallService.isSpeaker();
+        styleRound(muteBtn, muted);
+        muteIco.setColorFilter(muted ? 0xFF05202F : 0xFFEAF3FB);
+        muteIco.setImageResource(muted ? R.drawable.ic_mic_off : R.drawable.ic_mic);
+        styleRound(spkBtn, speaker);
+        spkIco.setColorFilter(speaker ? 0xFF05202F : 0xFFEAF3FB);
+
+        boolean showRing = ringing;
+        answerBtn.setVisibility(showRing ? View.VISIBLE : View.GONE);
+        declineBtn.setVisibility(showRing ? View.VISIBLE : View.GONE);
+        endBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        muteBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        spkBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        loopBtn.setVisibility(running && !showRing ? View.VISIBLE : View.GONE);
     }
 }
