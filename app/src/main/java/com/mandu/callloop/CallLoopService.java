@@ -86,6 +86,8 @@ public class CallLoopService extends Service {
 
     private volatile boolean stopFlag = false;
     private volatile boolean incomingRinging = false;
+    private volatile long busySince = 0L;
+    private volatile long busyTotal = 0L;
     private PhoneStateListener phoneWatch = null;
     private Thread worker = null;
     private String number = "";
@@ -220,6 +222,8 @@ public class CallLoopService extends Service {
             if (told) {
                 push("Call Loop chalu", "Loop wapas chalu");
             }
+            busyTotal = 0L;
+            busySince = 0L;
             attempt++;
             int n = attempt;
             say("Call #" + n + " lag raha hai", "Call #" + n + " placed  " + now());
@@ -264,6 +268,7 @@ public class CallLoopService extends Service {
                     long t1 = SystemClock.elapsedRealtime();
                     boolean cutDone = false;
                     while (!stopFlag && SystemClock.elapsedRealtime() - t1 < 1800000L) {
+                        trackBusy();
                         if (!inCall()) {
                             break;
                         }
@@ -287,7 +292,8 @@ public class CallLoopService extends Service {
                 boolean connected = false;
                 boolean cutDone = false;
                 while (!stopFlag) {
-                    long el = SystemClock.elapsedRealtime() - placedAt;
+                    trackBusy();
+                    long el = activeSince(placedAt);
                     if (el >= cycleMs) {
                         break;
                     }
@@ -356,8 +362,28 @@ public class CallLoopService extends Service {
         if (cutDone || !prefBool("autoCutOn", false)) {
             return false;
         }
+        if (userBusy()) {
+            return false;
+        }
         int cut = prefInt("autoCutSec", 30);
-        return cut >= 5 && SystemClock.elapsedRealtime() - sinceMs >= cut * 1000L;
+        return cut >= 5 && activeSince(sinceMs) >= cut * 1000L;
+    }
+
+    private long activeSince(long base) {
+        long now = SystemClock.elapsedRealtime();
+        long busyNow = busySince > 0 ? now - busySince : 0L;
+        return now - base - busyTotal - busyNow;
+    }
+
+    private void trackBusy() {
+        boolean busy = userBusy();
+        long now = SystemClock.elapsedRealtime();
+        if (busy && busySince == 0L) {
+            busySince = now;
+        } else if (!busy && busySince > 0L) {
+            busyTotal += now - busySince;
+            busySince = 0L;
+        }
     }
 
     private boolean doAutoCut(int n) {
