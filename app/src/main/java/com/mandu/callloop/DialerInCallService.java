@@ -279,20 +279,36 @@ public class DialerInCallService extends InCallService {
         rv.setInt(R.id.nt_mute_ico, "setColorFilter", m ? onInk : ink);
         rv.setTextColor(R.id.nt_mute_tx, m ? onInk : ink);
         rv.setTextViewText(R.id.nt_mute_tx, m ? "Unmute" : "Mute");
-        rv.setOnClickPendingIntent(R.id.nt_mute, inCallPi(21, "mute"));
+        rv.setOnClickPendingIntent(R.id.nt_mute, actionPi(21, "mute"));
 
         rv.setInt(R.id.nt_spk, "setBackgroundResource", spk ? R.drawable.pill_on : pillIdle);
         rv.setInt(R.id.nt_spk_ico, "setColorFilter", spk ? onInk : ink);
         rv.setTextColor(R.id.nt_spk_tx, spk ? onInk : ink);
         rv.setTextViewText(R.id.nt_spk_tx, "Speaker");
-        rv.setOnClickPendingIntent(R.id.nt_spk, inCallPi(22, "speaker"));
+        rv.setOnClickPendingIntent(R.id.nt_spk, actionPi(22, "speaker"));
 
         rv.setInt(R.id.nt_cut, "setBackgroundResource", pillCut);
         rv.setInt(R.id.nt_cut_ico, "setColorFilter", cutInk);
         rv.setTextColor(R.id.nt_cut_tx, cutInk);
         rv.setTextViewText(R.id.nt_cut_tx, "Cut");
-        rv.setOnClickPendingIntent(R.id.nt_cut, inCallPi(23, "end"));
+        rv.setOnClickPendingIntent(R.id.nt_cut, actionPi(23, "end"));
         return rv;
+    }
+
+    public static void refreshNow() {
+        try {
+            DialerInCallService s = instance;
+            if (s != null) {
+                s.refresh();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private PendingIntent actionPi(int code, String act) {
+        Intent i = new Intent(this, CallActionReceiver.class);
+        i.setAction("com.mandu.callloop.action." + act);
+        return PendingIntent.getBroadcast(this, code, i, flags());
     }
 
     private PendingIntent inCallPi(int code, String act) {
