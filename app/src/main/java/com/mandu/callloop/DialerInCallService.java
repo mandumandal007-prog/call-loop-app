@@ -267,6 +267,39 @@ public class DialerInCallService extends InCallService {
         }
     }
 
+    public static void speakerNow(boolean on) {
+        try {
+            DialerInCallService s = instance;
+            if (s != null) {
+                s.setAudioRoute(on
+                        ? CallAudioState.ROUTE_SPEAKER : CallAudioState.ROUTE_EARPIECE);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean holdNow(boolean on) {
+        try {
+            Call c = current();
+            if (c != null) {
+                c.hold();
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    public static void muteNow(boolean muted) {
+        try {
+            DialerInCallService s = instance;
+            if (s != null) {
+                s.setMuted(muted);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void toggleMute() {
         try {
             DialerInCallService s = instance;
