@@ -29,7 +29,6 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntConsumer;
 
 public class MainActivity extends Activity implements CallLoopService.Listener {
 
@@ -80,6 +79,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private final Button[] toggles = new Button[6];
     private final boolean[] flags = new boolean[6];
     private EditText cutSecIn;
+    private Button mode1Btn;
+    private Button mode2Btn;
+    private int timerMode = 2;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -251,6 +253,41 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         row.addView(unitBtn, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(46)));
         c2.addView(row);
+
+        LinearLayout trow = new LinearLayout(this);
+        trow.setOrientation(LinearLayout.HORIZONTAL);
+        trow.setPadding(0, dp(10), 0, 0);
+        mode1Btn = pill("Call ke baad");
+        mode2Btn = pill("Call ke saath");
+        LinearLayout.LayoutParams t1 = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        t1.rightMargin = dp(8);
+        trow.addView(mode1Btn, t1);
+        trow.addView(mode2Btn, new LinearLayout.LayoutParams(0, dp(42), 1f));
+        mode1Btn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                timerMode = 1;
+                refreshTimerMode();
+                savePrefs();
+            }
+        });
+        mode2Btn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                timerMode = 2;
+                refreshTimerMode();
+                savePrefs();
+            }
+        });
+        c2.addView(trow);
+
+        TextView tHint = new TextView(this);
+        tHint.setText("Call ke saath: call lagate hi timer shuru, poora hote hi call cut aur turant nayi call. Call ke baad: call khatam hone ke baad timer shuru, phir nayi call.");
+        tHint.setTextColor(MUTED);
+        tHint.setTextSize(11f);
+        tHint.setPadding(0, dp(10), 0, 0);
+        c2.addView(tHint);
+
         root.addView(c2);
 
         LinearLayout c3 = card();
@@ -469,6 +506,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         refreshMode();
         refreshRole();
         refreshFeatures();
+        refreshTimerMode();
     }
 
     private void toggleRow(LinearLayout parent, int which, String label, String hint) {
@@ -552,10 +590,10 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 if (sbm != null) {
                     sbm.requestAddTileService(new ComponentName(this, LoopTileService.class),
                             "Call Loop", Icon.createWithResource(this, R.drawable.ic_fg),
-                            getMainExecutor(), new IntConsumer() {
+                            getMainExecutor(), new java.util.function.Consumer<Integer>() {
                                 @Override
-                                public void accept(int result) {
-                                    toast(result == 0
+                                public void accept(Integer result) {
+                                    toast(result != null && result == 0
                                             ? "Tile add ho gaya"
                                             : "Tile add nahi hua - shade ke edit se add karo");
                                 }
@@ -749,6 +787,14 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         refreshRole();
     }
 
+    private void refreshTimerMode() {
+        if (mode1Btn == null || mode2Btn == null) {
+            return;
+        }
+        styleMode(mode1Btn, timerMode == 1);
+        styleMode(mode2Btn, timerMode == 2);
+    }
+
     private void refreshMode() {
         styleMode(cardModeBtn, !notifOnly);
         styleMode(notifModeBtn, notifOnly);
@@ -855,6 +901,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 .putBoolean("speakerCall", flags[T_SPK])
                 .putBoolean("holdCall", flags[T_HOLD])
                 .putInt("autoCutSec", parseInt(cutSecIn.getText().toString(), 30))
+                .putInt("timerMode", timerMode)
                 .apply();
     }
 
@@ -872,7 +919,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         flags[T_SPK] = p.getBoolean("speakerCall", false);
         flags[T_HOLD] = p.getBoolean("holdCall", false);
         cutSecIn.setText(String.valueOf(p.getInt("autoCutSec", 30)));
+        timerMode = p.getInt("timerMode", 2);
         unitBtn.setText(unitMinutes ? "minute" : "second");
         refreshFeatures();
+        refreshTimerMode();
     }
 }
