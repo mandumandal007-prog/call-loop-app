@@ -2,6 +2,7 @@ package com.mandu.callloop;
 
 import android.Manifest;
 import android.app.Notification;
+import android.app.role.RoleManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -172,6 +173,8 @@ public class CallLoopService extends Service {
 
             if (!placeCall()) {
                 say("Call nahi laga", "Call #" + n + " fail hua");
+            } else if (holdsDialerRole()) {
+                sleep(500);
             } else if (screenMode == 1) {
                 sleep(600);
                 goHome();
@@ -230,6 +233,18 @@ public class CallLoopService extends Service {
                 stopSelf();
             }
         });
+    }
+
+    private boolean holdsDialerRole() {
+        try {
+            if (Build.VERSION.SDK_INT < 29) {
+                return false;
+            }
+            RoleManager rm = (RoleManager) getSystemService(Context.ROLE_SERVICE);
+            return rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private void goHome() {
