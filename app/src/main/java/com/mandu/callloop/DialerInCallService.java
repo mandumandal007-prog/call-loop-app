@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.content.Intent;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.widget.RemoteViews;
 import android.telecom.Call;
 import android.telecom.CallAudioState;
 import android.telecom.InCallService;
@@ -240,12 +241,9 @@ public class DialerInCallService extends InCallService {
                         Icon.createWithResource(this, R.drawable.ic_fg), "Decline",
                         PendingIntent.getActivity(this, 12, rej, flags())).build());
             } else {
-                Intent end = new Intent(this, InCallActivity.class);
-                end.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                end.putExtra("act", "end");
-                b.addAction(new Notification.Action.Builder(
-                        Icon.createWithResource(this, R.drawable.ic_fg), "Cut",
-                        PendingIntent.getActivity(this, 13, end, flags())).build());
+                b.setCustomContentView(liveCard(who))
+                        .setCustomBigContentView(liveCard(who))
+                        .setStyle(new Notification.DecoratedCustomViewStyle());
             }
 
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -253,6 +251,97 @@ public class DialerInCallService extends InCallService {
                 nm.notify(NOTIF_INCALL, b.build());
             }
             InCallActivity.poke();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private RemoteViews liveCard(String who) {
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int ink = night ? 0xFFF2F4F8 : 0xFF1B1B1F;
+        int muted = night ? 0xFF9AA3B2 : 0xFF5B6172;
+        int pillIdle = night ? R.drawable.pill_dark : R.drawable.pill_light;
+        int pillCut = night ? R.drawable.pill_cut_dark : R.drawable.pill_cut_light;
+        int cutInk = night ? 0xFFFF8A8A : 0xFFC5221F;
+        int onInk = 0xFFFFFFFF;
+        boolean m = isMuted();
+        boolean spk = isSpeaker();
+
+        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_loop);
+        rv.setTextViewText(R.id.nt_title, "Call chalu hai");
+        rv.setTextViewText(R.id.nt_sub, who == null ? "" : who);
+        rv.setTextColor(R.id.nt_title, ink);
+        rv.setTextColor(R.id.nt_sub, muted);
+
+        rv.setInt(R.id.nt_mute, "setBackgroundResource", m ? R.drawable.pill_on : pillIdle);
+        rv.setImageViewResource(R.id.nt_mute_ico, m ? R.drawable.ic_mic_off : R.drawable.ic_mic);
+        rv.setInt(R.id.nt_mute_ico, "setColorFilter", m ? onInk : ink);
+        rv.setTextColor(R.id.nt_mute_tx, m ? onInk : ink);
+        rv.setTextViewText(R.id.nt_mute_tx, m ? "Unmute" : "Mute");
+        rv.setOnClickPendingIntent(R.id.nt_mute, inCallPi(21, "mute"));
+
+        rv.setInt(R.id.nt_spk, "setBackgroundResource", spk ? R.drawable.pill_on : pillIdle);
+        rv.setInt(R.id.nt_spk_ico, "setColorFilter", spk ? onInk : ink);
+        rv.setTextColor(R.id.nt_spk_tx, spk ? onInk : ink);
+        rv.setTextViewText(R.id.nt_spk_tx, "Speaker");
+        rv.setOnClickPendingIntent(R.id.nt_spk, inCallPi(22, "speaker"));
+
+        rv.setInt(R.id.nt_cut, "setBackgroundResource", pillCut);
+        rv.setInt(R.id.nt_cut_ico, "setColorFilter", cutInk);
+        rv.setTextColor(R.id.nt_cut_tx, cutInk);
+        rv.setTextViewText(R.id.nt_cut_tx, "Cut");
+        rv.setOnClickPendingIntent(R.id.nt_cut, inCallPi(23, "end"));
+        return rv;
+    }
+
+    private PendingIntent inCallPi(int code, String act) {
+        Intent i = new Intent(this, InCallActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        i.putExtra("act", act);
+        return PendingIntent.getActivity(this, code, i, flags());
+    }
+
+    public static void setHold(boolean on) {
+        try {
+            Call c = current();
+            if (c == null) {
+                return;
+            }
+            if (on) {
+                c.hold();
+            } else {
+                c.unhold();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean isHeld() {
+        try {
+            Call c = current();
+            return c != null && c.getDetails().getState() == Call.STATE_HOLDING;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static void playDtmf(char c) {
+        try {
+            DialerInCallService s = instance;
+            if (s != null) {
+                s.playDtmfTone(c);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void stopDtmf() {
+        try {
+            DialerInCallService s = instance;
+            if (s != null) {
+                s.stopDtmfTone();
+            }
         } catch (Throwable ignored) {
         }
     }
