@@ -1,3 +1,4 @@
+// build 1.38 (in-call layout)
 plugins {
  id 'com.android.application'
 }
