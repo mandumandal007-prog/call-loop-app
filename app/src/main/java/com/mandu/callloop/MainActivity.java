@@ -92,6 +92,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (showCrashReport()) {
+            return;
+        }
         try {
             applyTheme(this);
         } catch (Throwable ignored) {
@@ -310,6 +313,74 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 h.postDelayed(this, 800);
             }
         }, 800);
+    }
+
+    /** If the last run died, show the saved stack trace instead of the normal screen. */
+    private boolean showCrashReport() {
+        try {
+            java.io.File f = new java.io.File(getFilesDir(), LoopApp.CRASH_FILE);
+            if (!f.exists() || f.length() == 0) {
+                return false;
+            }
+            byte[] buf = new byte[(int) f.length()];
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            in.read(buf);
+            in.close();
+            final String text = new String(buf, "UTF-8");
+
+            ScrollView sc = new ScrollView(this);
+            sc.setBackgroundColor(0xFF0B1622);
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(dp(16), dp(36), dp(16), dp(24));
+
+            TextView head = new TextView(this);
+            head.setText("Pichhli baar app yahan ruki thi");
+            head.setTextColor(0xFFEAF3FB);
+            head.setTextSize(18f);
+            head.setTypeface(Typeface.DEFAULT_BOLD);
+            col.addView(head);
+
+            TextView body = new TextView(this);
+            body.setText(text);
+            body.setTextColor(0xFFBFD0E0);
+            body.setTextSize(10.5f);
+            body.setPadding(0, dp(12), 0, dp(12));
+            col.addView(body);
+
+            Button share = pill("Copy / share");
+            share.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(i, "Share crash"));
+                }
+            });
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
+            col.addView(share, slp);
+
+            Button clear = pill("Clear aur aage badho");
+            clear.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    new java.io.File(getFilesDir(), LoopApp.CRASH_FILE).delete();
+                    recreate();
+                }
+            });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
+            clp.topMargin = dp(10);
+            col.addView(clear, clp);
+
+            sc.addView(col);
+            setContentView(sc);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private void showStartupError(Throwable t) {
