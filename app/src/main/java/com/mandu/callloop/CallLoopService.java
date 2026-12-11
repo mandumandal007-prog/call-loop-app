@@ -239,6 +239,11 @@ public class CallLoopService extends Service {
  }
  busyTotal = 0L;
  busySince = 0L;
+ if (prefBool("settleDelay", true) && attempt > 0) {
+ for (int s = 0; s < 2 && !stopFlag; s++) {
+ sleep(1000);
+ }
+ }
  attempt++;
  int n = attempt;
  say("Call #" + n + " lag raha hai", "Call #" + n + " placed " + now());
