@@ -32,6 +32,7 @@ public class CallCardActivity extends Activity {
 
  @Override
  protected void onCreate(Bundle saved) {
+ try {
  super.onCreate(saved);
  if (Build.VERSION.SDK_INT >= 27) {
  setShowWhenLocked(true);
@@ -41,6 +42,10 @@ public class CallCardActivity extends Activity {
  | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
  }
  build();
+ } catch (Throwable t) {
+ LoopApp.saveCrash(this, t);
+ finish();
+ }
  }
 
  @Override

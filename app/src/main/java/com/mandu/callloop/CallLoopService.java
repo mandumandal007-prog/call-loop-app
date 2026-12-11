@@ -105,14 +105,27 @@ public class CallLoopService extends Service {
 
  @Override
  public void onCreate() {
+ try {
  super.onCreate();
  makeChannel();
  loadPrefs();
  watchPhoneState();
+ } catch (Throwable t) {
+ LoopApp.saveCrash(this, t);
+ }
  }
 
  @Override
  public int onStartCommand(Intent intent, int flags, int startId) {
+ try {
+ return onStartCommandInner(intent, flags, startId);
+ } catch (Throwable t) {
+ LoopApp.saveCrash(this, t);
+ return START_STICKY;
+ }
+ }
+
+ private int onStartCommandInner(Intent intent, int flags, int startId) {
  startForeground(NOTIF_ID, buildNotification("Call Loop", "Taiyaar hai"));
  String action = intent == null ? null : intent.getAction();
 

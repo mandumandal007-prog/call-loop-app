@@ -28,6 +28,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -91,11 +93,50 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
 
     @Override
     protected void onCreate(Bundle saved) {
-        super.onCreate(saved);
-        applyTheme(this);
-        startLiveTick();
-        buildUi();
-        loadPrefs();
+        try {
+            super.onCreate(saved);
+            applyTheme(this);
+            startLiveTick();
+            buildUi();
+            loadPrefs();
+        } catch (Throwable t) {
+            LoopApp.saveCrash(this, t);
+            try {
+                showFallback(t);
+            } catch (Throwable ignored) {
+            }
+        }
+        showLastCrash();
+    }
+
+    private void showFallback(Throwable t) {
+        StringWriter sw = new StringWriter();
+        t.printStackTrace(new PrintWriter(sw));
+        ScrollView sc = new ScrollView(this);
+        TextView tv = new TextView(this);
+        tv.setText("App start nahi ho payi. Ye error hai:\n\n" + sw.toString());
+        tv.setTextSize(12f);
+        tv.setTextColor(0xFFFFFFFF);
+        tv.setPadding(30, 60, 30, 30);
+        sc.setBackgroundColor(0xFF08111B);
+        sc.addView(tv);
+        setContentView(sc);
+    }
+
+    private void showLastCrash() {
+        try {
+            final String crash = LoopApp.readCrash(this);
+            if (crash == null) {
+                return;
+            }
+            LoopApp.clearCrash(this);
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Pichhli baar app band ho gayi thi")
+                    .setMessage(crash.length() > 1800 ? crash.substring(0, 1800) + "..." : crash)
+                    .setPositiveButton("Theek hai", null)
+                    .show();
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
