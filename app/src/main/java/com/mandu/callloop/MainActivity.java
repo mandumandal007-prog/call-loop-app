@@ -28,14 +28,16 @@ import java.util.List;
 
 public class MainActivity extends Activity implements CallLoopService.Listener {
 
-    private static final int BG = 0xFF0B1622;
-    private static final int CARD = 0xFF16263A;
-    private static final int LINE = 0xFF24384F;
+    private static final int TOP = 0xFF102234;
+    private static final int MID = 0xFF08111B;
+    private static final int BOT = 0xFF04080D;
+    private static final int GLASS = 0x1FFFFFFF;
+    private static final int GLASS_LINE = 0x33FFFFFF;
     private static final int ACCENT = 0xFF35D6A0;
     private static final int RED = 0xFFFF5C63;
-    private static final int TEXT = 0xFFE9F1F9;
-    private static final int MUTED = 0xFF8AA3BC;
-    private static final int DARK = 0xFF06202F;
+    private static final int TEXT = 0xFFEAF3FB;
+    private static final int MUTED = 0xFF93A9BF;
+    private static final int DARK = 0xFF05202F;
 
     private static final int REQ_CALL = 41;
 
@@ -49,6 +51,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private TextView permCall;
     private TextView permOverlay;
     private TextView permBattery;
+    private View dotCall;
+    private View dotOverlay;
+    private View dotBattery;
 
     private boolean running = false;
     private boolean unitMinutes = true;
@@ -86,18 +91,22 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         return (int) (v * getResources().getDisplayMetrics().density);
     }
 
+    private GradientDrawable glass() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(GLASS);
+        g.setCornerRadius(dp(26));
+        g.setStroke(dp(1), GLASS_LINE);
+        return g;
+    }
+
     private LinearLayout card() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(CARD);
-        bg.setCornerRadius(dp(20));
-        bg.setStroke(dp(1), LINE);
-        box.setBackground(bg);
-        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        box.setBackground(glass());
+        box.setPadding(dp(18), dp(16), dp(18), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(12);
+        lp.bottomMargin = dp(14);
         box.setLayoutParams(lp);
         return box;
     }
@@ -106,10 +115,10 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextColor(MUTED);
-        t.setTextSize(11f);
+        t.setTextSize(10f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setLetterSpacing(0.08f);
-        t.setPadding(0, 0, 0, dp(6));
+        t.setLetterSpacing(0.12f);
+        t.setPadding(0, 0, 0, dp(4));
         return t;
     }
 
@@ -117,75 +126,97 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         EditText e = new EditText(this);
         e.setHint(hint);
         e.setTextColor(TEXT);
-        e.setHintTextColor(0xFF5B7590);
-        e.setTextSize(20f);
+        e.setHintTextColor(0xFF4F6579);
+        e.setTextSize(24f);
+        e.setTypeface(Typeface.DEFAULT_BOLD);
         e.setInputType(type);
         e.setBackground(null);
-        e.setPadding(0, dp(6), 0, dp(6));
+        e.setPadding(0, dp(4), 0, dp(4));
         return e;
     }
 
-    private Button pill(String text, int bgColor, int textColor) {
+    private Button pill(String text) {
         Button b = new Button(this);
         b.setText(text);
-        b.setTextColor(textColor);
-        b.setTextSize(14f);
+        b.setTextColor(TEXT);
+        b.setTextSize(13f);
         b.setAllCaps(false);
         b.setMinWidth(0);
         b.setMinHeight(0);
-        b.setPadding(dp(14), 0, dp(14), 0);
+        b.setPadding(dp(16), 0, dp(16), 0);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(bgColor);
-        g.setCornerRadius(dp(14));
+        g.setColor(0x26FFFFFF);
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), GLASS_LINE);
         b.setBackground(g);
         return b;
     }
 
-    private TextView permRow() {
-        TextView t = new TextView(this);
-        t.setTextSize(14f);
-        t.setPadding(0, dp(9), 0, dp(9));
-        return t;
+    private View dot() {
+        View v = new View(this);
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(RED);
+        v.setBackground(d);
+        return v;
+    }
+
+    private LinearLayout permRow(String text, View dot, TextView label) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(10), 0, dp(10));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(9), dp(9));
+        dlp.rightMargin = dp(12);
+        row.addView(dot, dlp);
+        label.setText(text);
+        label.setTextColor(TEXT);
+        label.setTextSize(14f);
+        row.addView(label);
+        return row;
     }
 
     private void buildUi() {
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{TOP, MID, BOT});
         ScrollView sc = new ScrollView(this);
-        sc.setBackgroundColor(BG);
+        sc.setBackground(bg);
         sc.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(28), dp(18), dp(28));
+        root.setPadding(dp(18), dp(30), dp(18), dp(26));
         sc.addView(root);
         setContentView(sc);
 
         TextView title = new TextView(this);
         title.setText("Call Loop");
         title.setTextColor(TEXT);
-        title.setTextSize(30f);
+        title.setTextSize(32f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setLetterSpacing(0.02f);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("Ek number par baar baar call, jab tak tum rok do");
+        sub.setText("Call chhoote to phir se laga de, jab tak tum rok do");
         sub.setTextColor(MUTED);
         sub.setTextSize(13f);
-        sub.setPadding(0, dp(4), 0, dp(18));
+        sub.setPadding(0, dp(6), 0, dp(20));
         root.addView(sub);
 
         LinearLayout c1 = card();
         c1.addView(caption("NUMBER"));
-        numIn = field("jaise 1991", InputType.TYPE_CLASS_PHONE);
+        numIn = field("1991", InputType.TYPE_CLASS_PHONE);
         c1.addView(numIn);
         root.addView(c1);
 
         LinearLayout c2 = card();
-        c2.addView(caption("CALL KHATAM HONE KE BAAD KITNI DER BAAD DOBARA"));
+        c2.addView(caption("CALL CHHUTE KE BAAD KITNI DER BAAD DOBARA"));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         gapIn = field("1", InputType.TYPE_CLASS_NUMBER);
         row.addView(gapIn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        unitBtn = pill("minute", 0xFF22364D, TEXT);
+        unitBtn = pill("minute");
         unitBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -193,24 +224,28 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 unitBtn.setText(unitMinutes ? "minute" : "second");
             }
         });
-        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
-        row.addView(unitBtn, ulp);
+        row.addView(unitBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(46)));
         c2.addView(row);
         root.addView(c2);
 
         LinearLayout c3 = card();
-        c3.addView(caption("KITNI CALL KE BAAD RUKNA HAI (0 = kabhi nahi)"));
+        c3.addView(caption("KITNI CALL KE BAAD RUKNA HAI  (0 = kabhi nahi)"));
         maxIn = field("0", InputType.TYPE_CLASS_NUMBER);
         c3.addView(maxIn);
         root.addView(c3);
 
         startBtn = new Button(this);
-        startBtn.setTextSize(18f);
+        startBtn.setText("START");
+        startBtn.setTextSize(17f);
         startBtn.setTypeface(Typeface.DEFAULT_BOLD);
         startBtn.setAllCaps(false);
-        startBtn.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
+        startBtn.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(152), dp(152));
+        blp.gravity = Gravity.CENTER_HORIZONTAL;
+        blp.topMargin = dp(4);
+        blp.bottomMargin = dp(4);
+        startBtn.setLayoutParams(blp);
         startBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -225,38 +260,47 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
 
         statusTxt = new TextView(this);
         statusTxt.setTextColor(MUTED);
-        statusTxt.setTextSize(16f);
+        statusTxt.setTextSize(15f);
         statusTxt.setTypeface(Typeface.DEFAULT_BOLD);
         statusTxt.setGravity(Gravity.CENTER);
-        statusTxt.setPadding(0, dp(14), 0, dp(4));
+        statusTxt.setPadding(0, dp(12), 0, dp(16));
+        statusTxt.setText("Band hai");
         root.addView(statusTxt);
 
         LinearLayout c4 = card();
-        c4.addView(caption("PHONE KI PERMISSION (tap karke ON karo)"));
-        permCall = permRow();
-        permOverlay = permRow();
-        permBattery = permRow();
-        permCall.setOnClickListener(new View.OnClickListener() {
+        c4.addView(caption("PHONE KI PERMISSION"));
+        permCall = new TextView(this);
+        permOverlay = new TextView(this);
+        permBattery = new TextView(this);
+        dotCall = dot();
+        dotOverlay = dot();
+        dotBattery = dot();
+
+        LinearLayout r1 = permRow("Call permission", dotCall, permCall);
+        LinearLayout r2 = permRow("Display over other apps", dotOverlay, permOverlay);
+        LinearLayout r3 = permRow("Battery no restriction", dotBattery, permBattery);
+
+        r1.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 askCallPerms();
             }
         });
-        permOverlay.setOnClickListener(new View.OnClickListener() {
+        r2.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 askOverlay();
             }
         });
-        permBattery.setOnClickListener(new View.OnClickListener() {
+        r3.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 askBattery();
             }
         });
-        c4.addView(permCall);
-        c4.addView(permOverlay);
-        c4.addView(permBattery);
+        c4.addView(r1);
+        c4.addView(r2);
+        c4.addView(r3);
         root.addView(c4);
 
         LinearLayout c5 = card();
@@ -398,14 +442,17 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
 
     private void refreshStart() {
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(18));
+        g.setShape(GradientDrawable.OVAL);
+        g.setCornerRadius(dp(76));
         if (running) {
-            startBtn.setText("STOP");
             g.setColor(RED);
+            g.setStroke(dp(4), 0x55FFFFFF);
+            startBtn.setText("STOP");
             startBtn.setTextColor(0xFFFFFFFF);
         } else {
-            startBtn.setText("START");
             g.setColor(ACCENT);
+            g.setStroke(dp(4), 0x55FFFFFF);
+            startBtn.setText("START");
             startBtn.setTextColor(DARK);
         }
         startBtn.setBackground(g);
@@ -415,12 +462,19 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         boolean c = hasCall();
         boolean o = hasOverlay();
         boolean b = batteryFree();
-        permCall.setText("Call permission  -  " + (c ? "ON" : "OFF"));
-        permCall.setTextColor(c ? ACCENT : RED);
-        permOverlay.setText("Display over other apps  -  " + (o ? "ON" : "OFF"));
-        permOverlay.setTextColor(o ? ACCENT : RED);
-        permBattery.setText("Battery no restriction  -  " + (b ? "ON" : "OFF"));
-        permBattery.setTextColor(b ? ACCENT : RED);
+        permCall.setText(c ? "Call permission  -  ON" : "Call permission  -  OFF");
+        permOverlay.setText(o ? "Display over other apps  -  ON" : "Display over other apps  -  OFF");
+        permBattery.setText(b ? "Battery no restriction  -  ON" : "Battery no restriction  -  OFF");
+        tint(dotCall, c);
+        tint(dotOverlay, o);
+        tint(dotBattery, b);
+    }
+
+    private void tint(View dot, boolean on) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(on ? ACCENT : RED);
+        dot.setBackground(d);
     }
 
     @Override
@@ -429,6 +483,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
             @Override
             public void run() {
                 statusTxt.setText(status);
+                if (running) {
+                    statusTxt.setTextColor(ACCENT);
+                }
                 if (line != null) {
                     lines.add(line);
                     while (lines.size() > 12) {
@@ -451,6 +508,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
             public void run() {
                 running = false;
                 refreshStart();
+                statusTxt.setTextColor(MUTED);
             }
         });
     }
