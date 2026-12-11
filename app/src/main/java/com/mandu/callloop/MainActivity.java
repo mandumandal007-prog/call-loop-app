@@ -245,6 +245,27 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
             }
         });
         topBox.addView(startBtn);
+
+        LinearLayout roleRow = new LinearLayout(this);
+        roleRow.setOrientation(LinearLayout.HORIZONTAL);
+        roleRow.setGravity(Gravity.CENTER_VERTICAL);
+        roleRow.setPadding(dp(18), dp(6), dp(18), 0);
+        roleTxt = new TextView(this);
+        roleTxt.setTextColor(MUTED);
+        roleTxt.setTextSize(13f);
+        roleTxt.setText("Default dialer: OFF");
+        roleRow.addView(roleTxt, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        roleBtn = pill("Default dialer banao");
+        roleRow.addView(roleBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
+        roleBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                askDialerRole();
+            }
+        });
+        topBox.addView(roleRow);
         outer.addView(topBox, 0);
 
 
@@ -365,30 +386,6 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         cMode.addView(modeHint);
         root.addView(cMode);
 
-        LinearLayout cRole = card();
-        cRole.addView(caption("DEFAULT DIALER"));
-        roleTxt = new TextView(this);
-        roleTxt.setTextColor(MUTED);
-        roleTxt.setTextSize(14f);
-        cRole.addView(roleTxt);
-        roleBtn = pill("Default dialer banao");
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
-        rlp.topMargin = dp(10);
-        cRole.addView(roleBtn, rlp);
-        roleBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                askDialerRole();
-            }
-        });
-        TextView roleHint = new TextView(this);
-        roleHint.setText("Default dialer banane par call ka screen app khud dikhayega. Pehle kisi doosre phone se apne number pe call karke test karo.");
-        roleHint.setTextColor(MUTED);
-        roleHint.setTextSize(11f);
-        roleHint.setPadding(0, dp(10), 0, 0);
-        cRole.addView(roleHint);
-        root.addView(cRole);
 
 
         statusTxt = new TextView(this);
