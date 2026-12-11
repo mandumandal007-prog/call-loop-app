@@ -103,14 +103,9 @@ public class DialerInCallService extends InCallService {
 
     @Override
     public void onCreate() {
-        try {
         super.onCreate();
         instance = this;
         makeChannel();
-    
-        } catch (Throwable t) {
-            android.util.Log.e("CallLoop", "incall service create", t);
-        }
     }
 
     @Override
@@ -131,9 +126,10 @@ public class DialerInCallService extends InCallService {
             call.registerCallback(callback);
             boolean ringing = call.getDetails().getState() == Call.STATE_RINGING;
             boolean quiet = !ringing && CallLoopService.isRunning() && notifOnly();
+            boolean banner = ringing && bannerMode();
             if (!quiet) {
-                if (!ringing) {
-                    openUi("show");
+                if (!banner) {
+                    openUi(ringing ? "ring" : "show");
                 }
             }
             refresh();
@@ -228,6 +224,9 @@ public class DialerInCallService extends InCallService {
                     .setPriority(Notification.PRIORITY_HIGH);
 
             if (ringing) {
+                if (!bannerMode()) {
+                    b.setFullScreenIntent(openPi, true);
+                }
                 Intent ans = new Intent(this, InCallActivity.class);
                 ans.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 ans.putExtra("act", "answer");
