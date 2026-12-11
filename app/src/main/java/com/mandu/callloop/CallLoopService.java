@@ -93,7 +93,7 @@ public class CallLoopService extends Service {
     private String number = "";
     private int intervalSec = 60;
     private int maxCalls = 0;
-    private int screenMode = 0;
+    private int screenMode = 1;
     private int attempt = 0;
     private PowerManager.WakeLock wake = null;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -148,7 +148,7 @@ public class CallLoopService extends Service {
             int iv = intent.getIntExtra("interval", intervalSec);
             intervalSec = iv < 5 ? 5 : iv;
             maxCalls = intent.getIntExtra("max", 0);
-            screenMode = intent.getIntExtra("mode", 0);
+            screenMode = 1;
             savePrefs();
             saveRunning(true);
             liveMute = false;
