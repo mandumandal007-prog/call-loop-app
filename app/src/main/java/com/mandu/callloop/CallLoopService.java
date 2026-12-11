@@ -251,6 +251,11 @@ public class CallLoopService extends Service {
 
  if (!placeCall()) {
  say("Call nahi laga", "Call #" + n + " fail hua");
+ if (prefBool("retryDelay", true)) {
+ for (int s = 0; s < 15 && !stopFlag; s++) {
+ sleep(1000);
+ }
+ }
  } else if (holdsDialerRole()) {
  sleep(500);
  } else if (screenMode == 1) {
