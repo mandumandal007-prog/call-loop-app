@@ -635,6 +635,42 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
 
         root.addView(cFeat);
 
+        LinearLayout cIncoming = card();
+        cIncoming.addView(caption("INCOMING CALL"));
+        TextView inHint = new TextView(this);
+        inHint.setText("Full screen call UI ya sirf upar banner - dono me Answer aur Decline rehte hain.");
+        inHint.setTextColor(MUTED);
+        inHint.setTextSize(11f);
+        cIncoming.addView(inHint);
+        LinearLayout inSeg = new LinearLayout(this);
+        inSeg.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams inLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        inLp.topMargin = dp(10);
+        inSeg.setLayoutParams(inLp);
+        final int curIn = getSharedPreferences("loop", MODE_PRIVATE).getInt("incomingUi", 0);
+        String[] inNames = {"Full screen", "Notification"};
+        for (int i = 0; i < 2; i++) {
+            final int mode = i;
+            Button ib = pill(inNames[i]);
+            if (curIn == i) {
+                ib.setTextColor(ACCENT);
+            }
+            ib.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    getSharedPreferences("loop", MODE_PRIVATE).edit().putInt("incomingUi", mode).apply();
+                    recreate();
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            lp.rightMargin = dp(6);
+            inSeg.addView(ib, lp);
+        }
+        cIncoming.addView(inSeg);
+        root.addView(cIncoming);
+
         LinearLayout cTheme = card();
         cTheme.addView(caption("THEME"));
         TextView themeHint = new TextView(this);
