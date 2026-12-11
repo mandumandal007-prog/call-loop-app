@@ -44,6 +44,21 @@ public class CallLoopService extends Service {
 
     private static volatile boolean runningFlag = false;
     private static volatile Listener listener = null;
+    private static volatile String cardStatus = "";
+    private static volatile String cardNumber = "";
+    private static volatile int cardAttempt = 0;
+
+    public static String cardStatus() {
+        return cardStatus;
+    }
+
+    public static String cardNumber() {
+        return cardNumber;
+    }
+
+    public static int cardAttempt() {
+        return cardAttempt;
+    }
 
     public static boolean isRunning() {
         return runningFlag;
@@ -58,6 +73,7 @@ public class CallLoopService extends Service {
     private String number = "";
     private int intervalSec = 60;
     private int maxCalls = 0;
+    private int screenMode = 0;
     private int attempt = 0;
     private PowerManager.WakeLock wake = null;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -97,6 +113,7 @@ public class CallLoopService extends Service {
             int iv = intent.getIntExtra("interval", intervalSec);
             intervalSec = iv < 5 ? 5 : iv;
             maxCalls = intent.getIntExtra("max", 0);
+            screenMode = intent.getIntExtra("mode", 0);
             savePrefs();
             saveRunning(true);
             startLoop();
@@ -155,6 +172,16 @@ public class CallLoopService extends Service {
 
             if (!placeCall()) {
                 say("Call nahi laga", "Call #" + n + " fail hua");
+            } else if (screenMode == 1) {
+                sleep(600);
+                goHome();
+                sleep(1600);
+                goHome();
+            } else {
+                sleep(700);
+                showCard();
+                sleep(1500);
+                showCard();
             }
 
             boolean connected = false;
@@ -205,6 +232,25 @@ public class CallLoopService extends Service {
         });
     }
 
+    private void goHome() {
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(home);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void showCard() {
+        try {
+            Intent card = new Intent(this, CallCardActivity.class);
+            card.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(card);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private boolean placeCall() {
         try {
             Intent call = new Intent(Intent.ACTION_CALL);
@@ -246,6 +292,9 @@ public class CallLoopService extends Service {
     }
 
     private void say(final String status, final String line) {
+        cardStatus = status;
+        cardNumber = number;
+        cardAttempt = attempt;
         main.post(new Runnable() {
             @Override
             public void run() {
