@@ -2,12 +2,15 @@ package com.mandu.callloop;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.StatusBarManager;
 import android.app.role.RoleManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -26,6 +29,7 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 public class MainActivity extends Activity implements CallLoopService.Listener {
 
@@ -42,6 +46,11 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
 
     private static final int REQ_CALL = 41;
     private static final int REQ_ROLE = 42;
+
+    private static final int T_DATA = 0;
+    private static final int T_CUT = 1;
+    private static final int T_MUTE = 2;
+    private static final int T_BOOT = 3;
 
     private EditText numIn;
     private EditText gapIn;
@@ -66,6 +75,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private TextView roleTxt;
     private Button roleBtn;
     private final List<String> lines = new ArrayList<String>();
+    private final Button[] toggles = new Button[4];
+    private final boolean[] flags = new boolean[4];
+    private EditText cutSecIn;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -82,6 +94,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         refreshStart();
         refreshPerms();
         refreshRole();
+        refreshFeatures();
         if (pendingStart && canRun()) {
             pendingStart = false;
             begin();
@@ -381,9 +394,168 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         c5.addView(logTxt);
         root.addView(c5);
 
+        LinearLayout cFeat = card();
+        cFeat.addView(caption("SMART SETTINGS"));
+
+        toggleRow(cFeat, T_DATA, "Smart data check",
+                "Data chal raha ho to call nahi lagayegi. Data band ho to hi call jayegi.");
+
+        toggleRow(cFeat, T_CUT, "Auto-cut",
+                "Call lage to itne second baad khud cut ho jayegi, phir interval ke baad dobara.");
+
+        LinearLayout cutBox = new LinearLayout(this);
+        cutBox.setOrientation(LinearLayout.HORIZONTAL);
+        cutBox.setGravity(Gravity.CENTER_VERTICAL);
+        cutBox.setPadding(0, 0, 0, dp(4));
+        TextView cutLbl = new TextView(this);
+        cutLbl.setText("Call kitne second chale");
+        cutLbl.setTextColor(MUTED);
+        cutLbl.setTextSize(12f);
+        cutBox.addView(cutLbl, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        cutSecIn = field("30", InputType.TYPE_CLASS_NUMBER);
+        cutSecIn.setTextSize(18f);
+        cutBox.addView(cutSecIn, new LinearLayout.LayoutParams(
+                dp(90), ViewGroup.LayoutParams.WRAP_CONTENT));
+        cFeat.addView(cutBox);
+
+        toggleRow(cFeat, T_MUTE, "Call mute",
+                "Call lage to mic band rahega - IVR ki awaaz sunni nahi padegi.");
+
+        LinearLayout tileBox = new LinearLayout(this);
+        tileBox.setOrientation(LinearLayout.VERTICAL);
+        tileBox.setPadding(0, dp(10), 0, dp(10));
+        LinearLayout tileTop = new LinearLayout(this);
+        tileTop.setOrientation(LinearLayout.HORIZONTAL);
+        tileTop.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tileLbl = new TextView(this);
+        tileLbl.setText("Quick tile (shade se on/off)");
+        tileLbl.setTextColor(TEXT);
+        tileLbl.setTextSize(14f);
+        tileTop.addView(tileLbl, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button tileBtn = pill("Tile add karo");
+        tileTop.addView(tileBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
+        tileBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                addTile();
+            }
+        });
+        tileBox.addView(tileTop);
+        TextView tileHint = new TextView(this);
+        tileHint.setText("Tile ko on/off app se control nahi kar sakte - wo phone ke shade me hota hai. Android 13+ par button seedha add kar dega; warna shade kholo, edit (pencil) dabao, Call Loop tile add karo.");
+        tileHint.setTextColor(MUTED);
+        tileHint.setTextSize(11f);
+        tileHint.setPadding(0, dp(6), 0, 0);
+        tileBox.addView(tileHint);
+        cFeat.addView(tileBox);
+
+        toggleRow(cFeat, T_BOOT, "Restart ke baad chalu",
+                "Phone restart ho aur loop pehle chalu tha to apne aap shuru ho jayega.");
+
+        root.addView(cFeat);
+
         refreshStart();
         refreshMode();
         refreshRole();
+        refreshFeatures();
+    }
+
+    private void toggleRow(LinearLayout parent, int which, String label, String hint) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(10), 0, dp(10));
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextColor(TEXT);
+        t.setTextSize(14f);
+        top.addView(t, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button b = pill("OFF");
+        toggles[which] = b;
+        top.addView(b, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
+        box.addView(top);
+        TextView h = new TextView(this);
+        h.setText(hint);
+        h.setTextColor(MUTED);
+        h.setTextSize(11f);
+        h.setPadding(0, dp(6), 0, 0);
+        box.addView(h);
+        final int w = which;
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                flags[w] = !flags[w];
+                refreshFeatures();
+                onToggle(w);
+                savePrefs();
+            }
+        });
+        parent.addView(box);
+    }
+
+    private void refreshFeatures() {
+        for (int i = 0; i < 4; i++) {
+            Button b = toggles[i];
+            if (b == null) {
+                continue;
+            }
+            styleMode(b, flags[i]);
+            b.setText(flags[i] ? "ON" : "OFF");
+        }
+    }
+
+    private void onToggle(int which) {
+        if (which == T_CUT && flags[T_CUT] && !canHangUp()) {
+            toast("Auto-cut ke liye call cut permission do, ya default dialer banao");
+            if (Build.VERSION.SDK_INT >= 28) {
+                requestPermissions(new String[]{Manifest.permission.ANSWER_PHONE_CALLS}, REQ_CALL);
+            }
+        }
+        if (which == T_DATA && flags[T_DATA]) {
+            toast("Data chal raha ho to call nahi jayegi");
+        }
+    }
+
+    private boolean canHangUp() {
+        if (roleHeld()) {
+            return true;
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            return checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+        return false;
+    }
+
+    private void addTile() {
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                StatusBarManager sbm = (StatusBarManager) getSystemService(STATUS_BAR_SERVICE);
+                if (sbm != null) {
+                    sbm.requestAddTileService(new ComponentName(this, LoopTileService.class),
+                            "Call Loop", Icon.createWithResource(this, R.drawable.ic_fg),
+                            getMainExecutor(), new IntConsumer() {
+                                @Override
+                                public void accept(int result) {
+                                    toast(result == 0
+                                            ? "Tile add ho gaya"
+                                            : "Tile add nahi hua - shade ke edit se add karo");
+                                }
+                            });
+                    return;
+                }
+            }
+            toast("Shade kholo, edit (pencil) dabao, Call Loop tile add karo");
+        } catch (Throwable t) {
+            toast("Shade ke edit se 'Call Loop' tile add karo");
+        }
     }
 
     private boolean hasCall() {
@@ -411,7 +583,12 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{Manifest.permission.CALL_PHONE,
                     Manifest.permission.READ_PHONE_STATE,
+                    Manifest.permission.ANSWER_PHONE_CALLS,
                     Manifest.permission.POST_NOTIFICATIONS}, REQ_CALL);
+        } else if (Build.VERSION.SDK_INT >= 28) {
+            requestPermissions(new String[]{Manifest.permission.CALL_PHONE,
+                    Manifest.permission.READ_PHONE_STATE,
+                    Manifest.permission.ANSWER_PHONE_CALLS}, REQ_CALL);
         } else {
             requestPermissions(new String[]{Manifest.permission.CALL_PHONE,
                     Manifest.permission.READ_PHONE_STATE}, REQ_CALL);
@@ -660,6 +837,11 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 .putString("max", maxIn.getText().toString())
                 .putBoolean("unitMin", unitMinutes)
                 .putBoolean("notifOnly", notifOnly)
+                .putBoolean("dataCheck", flags[T_DATA])
+                .putBoolean("autoCutOn", flags[T_CUT])
+                .putBoolean("muteCall", flags[T_MUTE])
+                .putBoolean("bootRestart", flags[T_BOOT])
+                .putInt("autoCutSec", parseInt(cutSecIn.getText().toString(), 30))
                 .apply();
     }
 
@@ -670,6 +852,12 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         maxIn.setText(p.getString("max", "0"));
         unitMinutes = p.getBoolean("unitMin", true);
         notifOnly = p.getBoolean("notifOnly", false);
+        flags[T_DATA] = p.getBoolean("dataCheck", false);
+        flags[T_CUT] = p.getBoolean("autoCutOn", false);
+        flags[T_MUTE] = p.getBoolean("muteCall", false);
+        flags[T_BOOT] = p.getBoolean("bootRestart", true);
+        cutSecIn.setText(String.valueOf(p.getInt("autoCutSec", 30)));
         unitBtn.setText(unitMinutes ? "minute" : "second");
+        refreshFeatures();
     }
 }
