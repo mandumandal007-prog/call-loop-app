@@ -58,6 +58,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private boolean running = false;
     private boolean unitMinutes = true;
     private boolean pendingStart = false;
+    private boolean notifOnly = false;
+    private Button cardModeBtn;
+    private Button notifModeBtn;
     private final List<String> lines = new ArrayList<String>();
 
     @Override
@@ -236,6 +239,41 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         c3.addView(maxIn);
         root.addView(c3);
 
+        LinearLayout c4 = card();
+        c4.addView(caption("CALL KE WAQT SCREEN"));
+        LinearLayout mrow = new LinearLayout(this);
+        mrow.setOrientation(LinearLayout.HORIZONTAL);
+        cardModeBtn = pill("Full card");
+        notifModeBtn = pill("Sirf notification");
+        LinearLayout.LayoutParams mlp1 = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        mlp1.rightMargin = dp(8);
+        mrow.addView(cardModeBtn, mlp1);
+        mrow.addView(notifModeBtn, new LinearLayout.LayoutParams(0, dp(46), 1f));
+        cardModeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                notifOnly = false;
+                refreshMode();
+                savePrefs();
+            }
+        });
+        notifModeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                notifOnly = true;
+                refreshMode();
+                savePrefs();
+            }
+        });
+        c4.addView(mrow);
+        TextView modeHint = new TextView(this);
+        modeHint.setText("Full card: app ka apna call card upar aayega. Sirf notification: call lagne ke baad phone home chala jayega, sirf notification dikhega.");
+        modeHint.setTextColor(MUTED);
+        modeHint.setTextSize(11f);
+        modeHint.setPadding(0, dp(10), 0, 0);
+        c4.addView(modeHint);
+        root.addView(c4);
+
         startBtn = new Button(this);
         startBtn.setText("START");
         startBtn.setTextSize(17f);
@@ -314,6 +352,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         root.addView(c5);
 
         refreshStart();
+        refreshMode();
     }
 
     private boolean hasCall() {
@@ -411,6 +450,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         i.putExtra("number", num);
         i.putExtra("interval", secs);
         i.putExtra("max", max);
+        i.putExtra("mode", notifOnly ? 1 : 0);
         if (Build.VERSION.SDK_INT >= 26) {
             startForegroundService(i);
         } else {
@@ -439,6 +479,20 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         } catch (Throwable t) {
             return def;
         }
+    }
+
+    private void refreshMode() {
+        styleMode(cardModeBtn, !notifOnly);
+        styleMode(notifModeBtn, notifOnly);
+    }
+
+    private void styleMode(Button b, boolean on) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(on ? ACCENT : 0xFF1B2E45);
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), on ? ACCENT : GLASS_LINE);
+        b.setBackground(g);
+        b.setTextColor(on ? DARK : TEXT);
     }
 
     private void refreshStart() {
@@ -525,6 +579,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 .putString("gap", gapIn.getText().toString())
                 .putString("max", maxIn.getText().toString())
                 .putBoolean("unitMin", unitMinutes)
+                .putBoolean("notifOnly", notifOnly)
                 .apply();
     }
 
@@ -534,6 +589,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         gapIn.setText(p.getString("gap", "1"));
         maxIn.setText(p.getString("max", "0"));
         unitMinutes = p.getBoolean("unitMin", true);
+        notifOnly = p.getBoolean("notifOnly", false);
         unitBtn.setText(unitMinutes ? "minute" : "second");
     }
 }
