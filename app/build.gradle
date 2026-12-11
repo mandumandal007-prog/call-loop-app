@@ -14,7 +14,21 @@ android {
         versionName "1.0"
     }
 
+    signingConfigs {
+        stable {
+            storeFile file("../keystore.jks")
+            storePassword "callloop123"
+            keyAlias "callloop"
+            keyPassword "callloop123"
+        }
+    }
+
     buildTypes {
+        debug {
+            if (file("../keystore.jks").exists()) {
+                signingConfig signingConfigs.stable
+            }
+        }
         release {
             minifyEnabled false
         }
