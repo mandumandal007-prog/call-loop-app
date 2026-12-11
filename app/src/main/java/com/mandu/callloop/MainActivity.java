@@ -141,6 +141,19 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                     .setTitle("Pichhli baar app band ho gayi thi")
                     .setMessage(crash.length() > 1800 ? crash.substring(0, 1800) + "..." : crash)
                     .setPositiveButton("Theek hai", null)
+                    .setNeutralButton("Share", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            try {
+                                Intent send = new Intent(Intent.ACTION_SEND);
+                                send.setType("text/plain");
+                                send.putExtra(Intent.EXTRA_SUBJECT, "Call Loop error");
+                                send.putExtra(Intent.EXTRA_TEXT, crash);
+                                startActivity(Intent.createChooser(send, "Error bhejo"));
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    })
                     .show();
         } catch (Throwable ignored) {
         }

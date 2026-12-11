@@ -11,8 +11,8 @@ android {
  applicationId "com.mandu.callloop"
  minSdk 23
  targetSdk 33
- versionCode 24
- versionName "1.48"
+ versionCode 25
+ versionName "1.49"
  }
 
  signingConfigs {
