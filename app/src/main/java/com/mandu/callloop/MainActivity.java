@@ -2,6 +2,7 @@ package com.mandu.callloop;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.role.RoleManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -40,6 +41,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private static final int DARK = 0xFF05202F;
 
     private static final int REQ_CALL = 41;
+    private static final int REQ_ROLE = 42;
 
     private EditText numIn;
     private EditText gapIn;
@@ -61,6 +63,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private boolean notifOnly = false;
     private Button cardModeBtn;
     private Button notifModeBtn;
+    private TextView roleTxt;
+    private Button roleBtn;
     private final List<String> lines = new ArrayList<String>();
 
     @Override
@@ -77,6 +81,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         running = CallLoopService.isRunning();
         refreshStart();
         refreshPerms();
+        refreshRole();
         if (pendingStart && canRun()) {
             pendingStart = false;
             begin();
@@ -274,6 +279,31 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         cMode.addView(modeHint);
         root.addView(cMode);
 
+        LinearLayout cRole = card();
+        cRole.addView(caption("DEFAULT DIALER"));
+        roleTxt = new TextView(this);
+        roleTxt.setTextColor(MUTED);
+        roleTxt.setTextSize(14f);
+        cRole.addView(roleTxt);
+        roleBtn = pill("Default dialer banao");
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        rlp.topMargin = dp(10);
+        cRole.addView(roleBtn, rlp);
+        roleBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                askDialerRole();
+            }
+        });
+        TextView roleHint = new TextView(this);
+        roleHint.setText("Default dialer banane par call ka screen app khud dikhayega. Pehle kisi doosre phone se apne number pe call karke test karo.");
+        roleHint.setTextColor(MUTED);
+        roleHint.setTextSize(11f);
+        roleHint.setPadding(0, dp(10), 0, 0);
+        cRole.addView(roleHint);
+        root.addView(cRole);
+
         startBtn = new Button(this);
         startBtn.setText("START");
         startBtn.setTextSize(17f);
@@ -353,6 +383,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
 
         refreshStart();
         refreshMode();
+        refreshRole();
     }
 
     private boolean hasCall() {
@@ -479,6 +510,55 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         } catch (Throwable t) {
             return def;
         }
+    }
+
+    private boolean roleHeld() {
+        try {
+            if (Build.VERSION.SDK_INT < 29) {
+                return false;
+            }
+            RoleManager rm = (RoleManager) getSystemService(ROLE_SERVICE);
+            return rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void refreshRole() {
+        if (roleTxt == null || roleBtn == null) {
+            return;
+        }
+        boolean held = roleHeld();
+        roleTxt.setText(held ? "Default dialer: ON" : "Default dialer: OFF");
+        roleTxt.setTextColor(held ? ACCENT : MUTED);
+        roleBtn.setText(held ? "Dialer role hatao" : "Default dialer banao");
+    }
+
+    private void askDialerRole() {
+        try {
+            if (Build.VERSION.SDK_INT < 29) {
+                toast("Android 10 ya usse naya chahiye");
+                return;
+            }
+            RoleManager rm = (RoleManager) getSystemService(ROLE_SERVICE);
+            if (rm == null || !rm.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+                toast("Is phone pe dialer role available nahi hai");
+                return;
+            }
+            if (rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
+                startActivity(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));
+                return;
+            }
+            startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), REQ_ROLE);
+        } catch (Throwable t) {
+            toast("Role request nahi khula");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        refreshRole();
     }
 
     private void refreshMode() {
