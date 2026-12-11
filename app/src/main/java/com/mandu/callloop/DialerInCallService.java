@@ -129,7 +129,7 @@ public class DialerInCallService extends InCallService {
             boolean banner = ringing && bannerMode();
             if (!quiet) {
                 if (!banner) {
-                    openUi(ringing ? "ring" : "show");
+                    // nothing opens by itself: the notification is the only entry point
                 }
             }
             refresh();
@@ -224,9 +224,6 @@ public class DialerInCallService extends InCallService {
                     .setPriority(Notification.PRIORITY_HIGH);
 
             if (ringing) {
-                if (!bannerMode()) {
-                    b.setFullScreenIntent(openPi, true);
-                }
                 Intent ans = new Intent(this, InCallActivity.class);
                 ans.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 ans.putExtra("act", "answer");
