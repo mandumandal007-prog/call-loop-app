@@ -11,6 +11,7 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
         try {
+        try {
             String a = intent == null ? null : intent.getAction();
             if (a == null) {
                 return;
@@ -42,6 +43,10 @@ public class BootReceiver extends BroadcastReceiver {
                 c.startService(i);
             }
         } catch (Throwable ignored) {
+        }
+    
+        } catch (Throwable t) {
+            android.util.Log.e("CallLoop", "boot", t);
         }
     }
 }
