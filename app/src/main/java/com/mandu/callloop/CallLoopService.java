@@ -96,6 +96,7 @@ public class CallLoopService extends Service {
  private int maxCalls = 0;
  private int screenMode = 0;
  private int attempt = 0;
+ private int connectedCount = 0;
  private PowerManager.WakeLock wake = null;
  private final Handler main = new Handler(Looper.getMainLooper());
 
@@ -347,6 +348,10 @@ public class CallLoopService extends Service {
  afterCall(n);
  }
  }
+ if (prefBool("loopSummary", true)) {
+ say("Summary: " + attempt + " call lagi, " + connectedCount + " judi",
+ attempt + " call lagi, " + connectedCount + " judi");
+ }
  runningFlag = false;
  saveRunning(false);
  releaseWake();
@@ -361,6 +366,7 @@ public class CallLoopService extends Service {
  }
 
  private void onConnected(int n) {
+ connectedCount++;
  say("Call #" + n + " connect hui", "Call #" + n + " connect " + now());
  if (prefBool("vibrateConnect", true)) {
  try {
