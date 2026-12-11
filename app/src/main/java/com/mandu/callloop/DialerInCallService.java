@@ -31,6 +31,50 @@ public class DialerInCallService extends InCallService {
         }
     }
 
+    public static Call ringingCall() {
+        synchronized (calls) {
+            for (Call c : calls) {
+                try {
+                    if (c.getDetails().getState() == Call.STATE_RINGING) {
+                        return c;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
+    }
+
+    public static boolean ringingNow() {
+        return ringingCall() != null;
+    }
+
+    public static int liveCallCount() {
+        synchronized (calls) {
+            return calls.size();
+        }
+    }
+
+    public static void answerRinging() {
+        try {
+            Call c = ringingCall();
+            if (c != null) {
+                c.answer(0);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void rejectRinging() {
+        try {
+            Call c = ringingCall();
+            if (c != null) {
+                c.reject(false, null);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static boolean hasCall() {
         synchronized (calls) {
             return !calls.isEmpty();
