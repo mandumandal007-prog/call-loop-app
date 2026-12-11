@@ -57,5 +57,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete v1.1.0 --yes --cleanup-tag || true
-          gh release create v1.1.0 call-loop.apk --title "Call Loop v1.1" --notes "v1.1: default dialer support (app ka apna in-call screen), loop ka number field, interval minutes me."
+          gh release delete v1.2.0 --yes --cleanup-tag || true
+          gh release create v1.2.0 call-loop.apk --title "Call Loop v1.2" --notes "v1.2: smart data check, auto-cut, call mute, quick tile, restart ke baad chalu - sabka on/off switch. Default dialer support bhi hai."
