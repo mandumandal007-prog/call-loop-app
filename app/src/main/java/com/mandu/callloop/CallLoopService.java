@@ -13,6 +13,9 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Icon;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -21,6 +24,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.telecom.TelecomManager;
 import android.telephony.TelephonyManager;
 
 import java.text.SimpleDateFormat;
@@ -161,12 +165,22 @@ public class CallLoopService extends Service {
                 say("Ho gaya: " + attempt + " call", "Max " + maxCalls + " call poore");
                 break;
             }
+            while (!stopFlag && prefBool("dataCheck", false) && dataWorking()) {
+                say("Data chal raha hai - call nahi laga rahe", null);
+                push("Call Loop chalu", "Data chal raha hai, call nahi laga rahe");
+                for (int s = 0; s < 12 && !stopFlag; s++) {
+                    sleep(1000);
+                }
+            }
+            if (stopFlag) {
+                break;
+            }
             attempt++;
             int n = attempt;
             say("Call #" + n + " lag raha hai", "Call #" + n + " placed  " + now());
             push("Call #" + n + " ja rahi hai", "Call lag raha hai...");
 
-            if (!Settings.canDrawOverlays(this)) {
+            if (screenMode == 0 && !holdsDialerRole() && !Settings.canDrawOverlays(this)) {
                 say("Overlay permission OFF hai", "Call #" + n + " ruka: overlay OFF");
                 break;
             }
@@ -198,13 +212,32 @@ public class CallLoopService extends Service {
             }
 
             if (connected) {
+                if (prefBool("muteCall", false)) {
+                    muteOn(true);
+                }
+                int cut = prefBool("autoCutOn", false) ? prefInt("autoCutSec", 30) : 0;
+                if (cut < 5) {
+                    cut = 0;
+                }
+                boolean cutDone = false;
                 long t1 = SystemClock.elapsedRealtime();
                 while (!stopFlag && SystemClock.elapsedRealtime() - t1 < 1800000L) {
                     if (!inCall()) {
                         break;
                     }
+                    if (cut > 0 && !cutDone
+                            && SystemClock.elapsedRealtime() - t1 >= cut * 1000L) {
+                        cutDone = true;
+                        if (hangUp()) {
+                            say("Auto-cut: call kaat di", "Call #" + n + " auto-cut " + cut + "s");
+                        } else {
+                            say("Auto-cut nahi ho paya",
+                                    "Auto-cut ke liye call cut permission ya dialer role chahiye");
+                        }
+                    }
                     sleep(600);
                 }
+                muteOn(false);
                 say("Call #" + n + " khatam", "Call #" + n + " khatam  " + now());
             } else {
                 say("Call #" + n + " connect nahi hua", "Call #" + n + " connect nahi hua  " + now());
@@ -233,6 +266,68 @@ public class CallLoopService extends Service {
                 stopSelf();
             }
         });
+    }
+
+    private boolean prefBool(String k, boolean d) {
+        return prefs().getBoolean(k, d);
+    }
+
+    private int prefInt(String k, int d) {
+        return prefs().getInt(k, d);
+    }
+
+    private boolean dataWorking() {
+        try {
+            ConnectivityManager cm =
+                    (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                return false;
+            }
+            Network n = cm.getActiveNetwork();
+            if (n == null) {
+                return false;
+            }
+            NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+            return nc != null
+                    && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void muteOn(boolean on) {
+        try {
+            if (holdsDialerRole()) {
+                DialerInCallService.muteNow(on);
+                return;
+            }
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                am.setMicrophoneMute(on);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private boolean hangUp() {
+        try {
+            if (holdsDialerRole()) {
+                DialerInCallService.endCall();
+                return true;
+            }
+            if (Build.VERSION.SDK_INT >= 28
+                    && checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS)
+                    == PackageManager.PERMISSION_GRANTED) {
+                TelecomManager tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE);
+                if (tm != null) {
+                    tm.endCall();
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private boolean holdsDialerRole() {
@@ -400,6 +495,7 @@ public class CallLoopService extends Service {
     public void onDestroy() {
         stopFlag = true;
         runningFlag = false;
+        muteOn(false);
         releaseWake();
         super.onDestroy();
     }
