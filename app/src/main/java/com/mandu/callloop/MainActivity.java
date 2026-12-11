@@ -63,6 +63,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private static final int T_SUM = 9;
     private static final int T_RETRY = 10;
     private static final int T_SETTLE = 11;
+    private static final int T_FAILSTOP = 12;
 
     private EditText numIn;
     private EditText gapIn;
@@ -90,8 +91,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private TextView spkChip;
     private boolean liveTickStarted = false;
     private final List<String> lines = new ArrayList<String>();
-    private final Button[] toggles = new Button[12];
-    private final boolean[] flags = new boolean[12];
+    private final Button[] toggles = new Button[13];
+    private final boolean[] flags = new boolean[13];
     private EditText cutSecIn;
     private Button mode1Btn;
     private Button mode2Btn;
@@ -717,6 +718,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         toggleRow(cFeat, T_BOOT, "Restart ke baad chalu",
                 "Phone restart ho aur loop pehle chalu tha to apne aap shuru ho jayega.");
 
+        toggleRow(cFeat, T_FAILSTOP, "5 fail par loop band",
+                "Agar lagatar 5 call lag hi na paye (network ya SIM problem) to loop khud band ho jayega aur bata dega. OFF karne par loop chalta rahega.");
+
         toggleRow(cFeat, T_SETTLE, "Call ke baad 2 second ruko",
                 "Ek call khatam hone ke baad agli call 2 second baad lagti hai, taaki phone purani call poori tarah band kar le. OFF karne par turant agli call.");
 
@@ -818,7 +822,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     }
 
     private void refreshFeatures() {
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 13; i++) {
             Button b = toggles[i];
             if (b == null) {
                 continue;
@@ -1177,6 +1181,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 .putBoolean("loopSummary", flags[T_SUM])
                 .putBoolean("retryDelay", flags[T_RETRY])
                 .putBoolean("settleDelay", flags[T_SETTLE])
+                .putBoolean("failStop", flags[T_FAILSTOP])
                 .putInt("autoCutSec", parseInt(cutSecIn.getText().toString(), 30))
                 .putInt("timerMode", timerMode)
                 .apply();
@@ -1201,6 +1206,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         flags[T_SUM] = p.getBoolean("loopSummary", true);
         flags[T_RETRY] = p.getBoolean("retryDelay", true);
         flags[T_SETTLE] = p.getBoolean("settleDelay", true);
+        flags[T_FAILSTOP] = p.getBoolean("failStop", true);
         cutSecIn.setText(String.valueOf(p.getInt("autoCutSec", 30)));
         timerMode = p.getInt("timerMode", 2);
         unitBtn.setText(unitMinutes ? "minute" : "second");

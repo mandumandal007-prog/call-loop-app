@@ -97,6 +97,7 @@ public class CallLoopService extends Service {
  private int screenMode = 0;
  private int attempt = 0;
  private int connectedCount = 0;
+ private int failStreak = 0;
  private PowerManager.WakeLock wake = null;
  private final Handler main = new Handler(Looper.getMainLooper());
 
@@ -255,13 +256,20 @@ public class CallLoopService extends Service {
  }
 
  if (!placeCall()) {
+ failStreak++;
  say("Call nahi laga", "Call #" + n + " fail hua");
+ if (prefBool("failStop", true) && failStreak >= 5) {
+ say("Loop band: 5 call lagatar fail", "Network ya SIM check karo - loop rok diya");
+ push("Loop band", "5 call lagatar fail - network check karo");
+ break;
+ }
  if (prefBool("retryDelay", true)) {
  for (int s = 0; s < 15 && !stopFlag; s++) {
  sleep(1000);
  }
  }
  } else if (holdsDialerRole()) {
+ failStreak = 0;
  sleep(500);
  } else if (screenMode == 1) {
  sleep(600);
