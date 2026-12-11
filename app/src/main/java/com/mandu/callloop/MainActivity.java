@@ -210,9 +210,43 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         sc.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(30), dp(18), dp(26));
+        root.setPadding(dp(18), dp(4), dp(18), dp(26));
         sc.addView(root);
-        setContentView(sc);
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackground(bg);
+        outer.addView(sc, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(outer);
+        LinearLayout topBox = new LinearLayout(this);
+        topBox.setOrientation(LinearLayout.VERTICAL);
+        topBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        topBox.setPadding(0, dp(20), 0, dp(10));
+
+        startBtn = new Button(this);
+        startBtn.setText("START");
+        startBtn.setTextSize(17f);
+        startBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        startBtn.setAllCaps(false);
+        startBtn.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(152), dp(152));
+        blp.gravity = Gravity.CENTER_HORIZONTAL;
+        blp.bottomMargin = dp(4);
+        startBtn.setLayoutParams(blp);
+        startBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (running) {
+                    stopLoop();
+                } else {
+                    tryStart();
+                }
+            }
+        });
+        topBox.addView(startBtn);
+        outer.addView(topBox, 0);
+
 
         TextView title = new TextView(this);
         title.setText("Call Loop");
@@ -356,28 +390,6 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         cRole.addView(roleHint);
         root.addView(cRole);
 
-        startBtn = new Button(this);
-        startBtn.setText("START");
-        startBtn.setTextSize(17f);
-        startBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        startBtn.setAllCaps(false);
-        startBtn.setLetterSpacing(0.08f);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(152), dp(152));
-        blp.gravity = Gravity.CENTER_HORIZONTAL;
-        blp.topMargin = dp(4);
-        blp.bottomMargin = dp(4);
-        startBtn.setLayoutParams(blp);
-        startBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (running) {
-                    stopLoop();
-                } else {
-                    tryStart();
-                }
-            }
-        });
-        root.addView(startBtn);
 
         statusTxt = new TextView(this);
         statusTxt.setTextColor(MUTED);
