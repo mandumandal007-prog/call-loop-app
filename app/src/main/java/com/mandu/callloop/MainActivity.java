@@ -57,6 +57,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private static final int T_BOOT = 3;
     private static final int T_SPK = 4;
     private static final int T_HOLD = 5;
+    private static final int T_TICK = 6;
 
     private EditText numIn;
     private EditText gapIn;
@@ -84,8 +85,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private TextView spkChip;
     private boolean liveTickStarted = false;
     private final List<String> lines = new ArrayList<String>();
-    private final Button[] toggles = new Button[6];
-    private final boolean[] flags = new boolean[6];
+    private final Button[] toggles = new Button[7];
+    private final boolean[] flags = new boolean[7];
     private EditText cutSecIn;
     private Button mode1Btn;
     private Button mode2Btn;
@@ -711,6 +712,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         toggleRow(cFeat, T_BOOT, "Restart ke baad chalu",
                 "Phone restart ho aur loop pehle chalu tha to apne aap shuru ho jayega.");
 
+        toggleRow(cFeat, T_TICK, "Notification har second",
+                "Countdown notification me har second update hota hai. OFF karne par har 5 second me - battery thodi bachegi.");
+
         root.addView(cFeat);
 
         LinearLayout cTheme = card();
@@ -794,7 +798,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     }
 
     private void refreshFeatures() {
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 7; i++) {
             Button b = toggles[i];
             if (b == null) {
                 continue;
@@ -1147,6 +1151,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 .putBoolean("bootRestart", flags[T_BOOT])
                 .putBoolean("speakerCall", flags[T_SPK])
                 .putBoolean("holdCall", flags[T_HOLD])
+                .putBoolean("tick1s", flags[T_TICK])
                 .putInt("autoCutSec", parseInt(cutSecIn.getText().toString(), 30))
                 .putInt("timerMode", timerMode)
                 .apply();
@@ -1165,6 +1170,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         flags[T_BOOT] = p.getBoolean("bootRestart", true);
         flags[T_SPK] = p.getBoolean("speakerCall", false);
         flags[T_HOLD] = p.getBoolean("holdCall", false);
+        flags[T_TICK] = p.getBoolean("tick1s", true);
         cutSecIn.setText(String.valueOf(p.getInt("autoCutSec", 30)));
         timerMode = p.getInt("timerMode", 2);
         unitBtn.setText(unitMinutes ? "minute" : "second");
