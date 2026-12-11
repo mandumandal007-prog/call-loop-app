@@ -1,0 +1,369 @@
+package com.mandu.callloop;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.drawable.Icon;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.telephony.TelephonyManager;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+public class CallLoopService extends Service {
+
+    public static final String ACTION_START = "com.mandu.callloop.START";
+    public static final String ACTION_STOP = "com.mandu.callloop.STOP";
+
+    private static final String CHANNEL = "call_loop";
+    private static final int NOTIF_ID = 4711;
+    private static final int PENDING_FLAGS =
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+
+    public interface Listener {
+        void onLoopUpdate(String status, String line);
+
+        void onLoopFinished();
+    }
+
+    private static volatile boolean runningFlag = false;
+    private static volatile Listener listener = null;
+
+    public static boolean isRunning() {
+        return runningFlag;
+    }
+
+    public static void setListener(Listener l) {
+        listener = l;
+    }
+
+    private volatile boolean stopFlag = false;
+    private Thread worker = null;
+    private String number = "";
+    private int intervalSec = 60;
+    private int maxCalls = 0;
+    private int attempt = 0;
+    private PowerManager.WakeLock wake = null;
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        makeChannel();
+        loadPrefs();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        startForeground(NOTIF_ID, buildNotification("Call Loop", "Taiyaar hai"));
+        String action = intent == null ? null : intent.getAction();
+
+        if (ACTION_STOP.equals(action)) {
+            stopFlag = true;
+            runningFlag = false;
+            saveRunning(false);
+            finishUi();
+            stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_START.equals(action)) {
+            String n = intent.getStringExtra("number");
+            if (n != null && n.length() > 0) {
+                number = n;
+            }
+            int iv = intent.getIntExtra("interval", intervalSec);
+            intervalSec = iv < 5 ? 5 : iv;
+            maxCalls = intent.getIntExtra("max", 0);
+            savePrefs();
+            saveRunning(true);
+            startLoop();
+            return START_STICKY;
+        }
+
+        if (loadRunning() && number.length() > 0) {
+            startLoop();
+            return START_STICKY;
+        }
+
+        stopForeground(true);
+        stopSelf();
+        return START_NOT_STICKY;
+    }
+
+    private void startLoop() {
+        stopFlag = false;
+        runningFlag = true;
+        if (worker != null && worker.isAlive()) {
+            return;
+        }
+        attempt = 0;
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "callloop:loop");
+                wake.acquire(6L * 60L * 60L * 1000L);
+            }
+        } catch (Throwable ignored) {
+        }
+        worker = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                loop();
+            }
+        });
+        worker.start();
+    }
+
+    private void loop() {
+        while (!stopFlag) {
+            if (maxCalls > 0 && attempt >= maxCalls) {
+                say("Ho gaya: " + attempt + " call", "Max " + maxCalls + " call poore");
+                break;
+            }
+            attempt++;
+            int n = attempt;
+            say("Call #" + n + " lag raha hai", "Call #" + n + " placed  " + now());
+            push("Call #" + n + " ja rahi hai", "Call lag raha hai...");
+
+            if (!Settings.canDrawOverlays(this)) {
+                say("Overlay permission OFF hai", "Call #" + n + " ruka: overlay OFF");
+                break;
+            }
+
+            if (!placeCall()) {
+                say("Call nahi laga", "Call #" + n + " fail hua");
+            }
+
+            boolean connected = false;
+            long t0 = SystemClock.elapsedRealtime();
+            while (!stopFlag && SystemClock.elapsedRealtime() - t0 < 25000L) {
+                if (inCall()) {
+                    connected = true;
+                    break;
+                }
+                sleep(400);
+            }
+
+            if (connected) {
+                long t1 = SystemClock.elapsedRealtime();
+                while (!stopFlag && SystemClock.elapsedRealtime() - t1 < 1800000L) {
+                    if (!inCall()) {
+                        break;
+                    }
+                    sleep(600);
+                }
+                say("Call #" + n + " khatam", "Call #" + n + " khatam  " + now());
+            } else {
+                say("Call #" + n + " connect nahi hua", "Call #" + n + " connect nahi hua  " + now());
+            }
+
+            if (stopFlag) {
+                break;
+            }
+
+            for (int s = intervalSec; s > 0 && !stopFlag; s--) {
+                say("Agli call " + s + " second me", null);
+                if (s % 15 == 0) {
+                    push("Call Loop chalu", "Agli call " + s + "s me (#" + (attempt + 1) + ")");
+                }
+                sleep(1000);
+            }
+        }
+        runningFlag = false;
+        saveRunning(false);
+        releaseWake();
+        finishUi();
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                stopForeground(true);
+                stopSelf();
+            }
+        });
+    }
+
+    private boolean placeCall() {
+        try {
+            Intent call = new Intent(Intent.ACTION_CALL);
+            call.setData(Uri.parse("tel:" + number));
+            call.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(call);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private boolean inCall() {
+        try {
+            TelephonyManager tm = (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm != null && checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
+                    == PackageManager.PERMISSION_GRANTED) {
+                return tm.getCallState() != TelephonyManager.CALL_STATE_IDLE;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            return am != null && am.getMode() == AudioManager.MODE_IN_CALL;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ignored) {
+        }
+    }
+
+    private String now() {
+        return new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
+    }
+
+    private void say(final String status, final String line) {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                Listener l = listener;
+                if (l != null) {
+                    l.onLoopUpdate(status, line);
+                }
+            }
+        });
+    }
+
+    private void finishUi() {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                Listener l = listener;
+                if (l != null) {
+                    l.onLoopFinished();
+                }
+            }
+        });
+    }
+
+    private void push(String title, String text) {
+        try {
+            NotificationManager nm =
+                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.notify(NOTIF_ID, buildNotification(title, text));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private Notification buildNotification(String title, String text) {
+        Intent open = new Intent(this, MainActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 0, open, PENDING_FLAGS);
+
+        Intent stopIntent = new Intent(this, CallLoopService.class);
+        stopIntent.setAction(ACTION_STOP);
+        PendingIntent stopPi = PendingIntent.getService(this, 1, stopIntent, PENDING_FLAGS);
+
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            b = new Notification.Builder(this, CHANNEL);
+        } else {
+            b = new Notification.Builder(this);
+        }
+        b.setContentTitle(title)
+                .setContentText(text)
+                .setSmallIcon(R.drawable.ic_fg)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(pi)
+                .addAction(new Notification.Action.Builder(
+                        Icon.createWithResource(this, R.drawable.ic_fg), "STOP", stopPi).build());
+        if (Build.VERSION.SDK_INT < 26) {
+            b.setPriority(Notification.PRIORITY_LOW);
+        }
+        return b.build();
+    }
+
+    private void makeChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm =
+                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                        CHANNEL, "Call Loop", NotificationManager.IMPORTANCE_LOW);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+        }
+    }
+
+    private void releaseWake() {
+        try {
+            if (wake != null && wake.isHeld()) {
+                wake.release();
+            }
+        } catch (Throwable ignored) {
+        }
+        wake = null;
+    }
+
+    @Override
+    public void onDestroy() {
+        stopFlag = true;
+        runningFlag = false;
+        releaseWake();
+        super.onDestroy();
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences("loop", MODE_PRIVATE);
+    }
+
+    private void savePrefs() {
+        prefs().edit()
+                .putString("s_number", number)
+                .putInt("s_interval", intervalSec)
+                .putInt("s_max", maxCalls)
+                .apply();
+    }
+
+    private void loadPrefs() {
+        SharedPreferences p = prefs();
+        number = p.getString("s_number", "");
+        intervalSec = p.getInt("s_interval", 60);
+        maxCalls = p.getInt("s_max", 0);
+    }
+
+    private void saveRunning(boolean v) {
+        prefs().edit().putBoolean("s_running", v).apply();
+    }
+
+    private boolean loadRunning() {
+        return prefs().getBoolean("s_running", false);
+    }
+}
