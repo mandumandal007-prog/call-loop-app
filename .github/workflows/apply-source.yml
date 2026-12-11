@@ -1,4 +1,4 @@
-# trigger 1.48
+# trigger 1.49
 name: Apply source and build APK
 on:
   workflow_dispatch:
