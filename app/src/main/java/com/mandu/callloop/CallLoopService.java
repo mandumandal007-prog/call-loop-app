@@ -328,8 +328,10 @@ public class CallLoopService extends Service {
  }
  long remain = (cycleMs - el + 999L) / 1000L;
  say("Agli call " + fmt(remain) + " me (#" + (n + 1) + ")", null);
- if (remain % 5 == 0) {
- push("Call Loop chalu", "Agli call " + fmt(remain) + " me");
+ boolean tickNow = remain <= 30 ? true : (remain % 5 == 0);
+ if (tickNow) {
+ String prog = maxCalls > 0 ? " · call " + n + "/" + maxCalls : "";
+ push("Agli call " + fmt(remain) + " me", "Call Loop chalu" + prog);
  }
  sleep(500);
  }
