@@ -201,70 +201,79 @@ public class CallLoopService extends Service {
                 showCard();
             }
 
-            boolean connected = false;
-            long t0 = SystemClock.elapsedRealtime();
-            while (!stopFlag && SystemClock.elapsedRealtime() - t0 < 25000L) {
-                if (inCall()) {
-                    connected = true;
-                    break;
-                }
-                sleep(400);
-            }
+            long placedAt = SystemClock.elapsedRealtime();
+            int mode = prefInt("timerMode", 2);
+            boolean cutByApp = false;
 
-            if (connected) {
-                if (prefBool("muteCall", false)) {
-                    muteOn(true);
-                }
-                if (prefBool("speakerCall", false)) {
-                    speakerOn(true);
-                }
-                if (prefBool("holdCall", false)) {
-                    if (!holdsDialerRole()) {
-                        say("Hold nahi laga - default dialer chahiye",
-                                "Call #" + n + ": hold ke liye default dialer chahiye");
-                    } else if (!DialerInCallService.holdNow(true)) {
-                        say("Hold nahi laga", "Call #" + n + ": hold fail hua");
-                    }
-                }
-                int cut = prefBool("autoCutOn", false) ? prefInt("autoCutSec", 30) : 0;
-                if (cut < 5) {
-                    cut = 0;
-                }
-                boolean cutDone = false;
-                long t1 = SystemClock.elapsedRealtime();
-                while (!stopFlag && SystemClock.elapsedRealtime() - t1 < 1800000L) {
-                    if (!inCall()) {
+            if (mode == 1) {
+                boolean connected = false;
+                while (!stopFlag && SystemClock.elapsedRealtime() - placedAt < 25000L) {
+                    if (inCall()) {
+                        connected = true;
                         break;
                     }
-                    if (cut > 0 && !cutDone
-                            && SystemClock.elapsedRealtime() - t1 >= cut * 1000L) {
-                        cutDone = true;
-                        if (hangUp()) {
-                            say("Auto-cut: call kaat di", "Call #" + n + " auto-cut " + cut + "s");
-                        } else {
-                            say("Auto-cut nahi ho paya",
-                                    "Auto-cut ke liye call cut permission ya dialer role chahiye");
+                    sleep(400);
+                }
+                if (connected) {
+                    onConnected(n);
+                    long t1 = SystemClock.elapsedRealtime();
+                    boolean cutDone = false;
+                    while (!stopFlag && SystemClock.elapsedRealtime() - t1 < 1800000L) {
+                        if (!inCall()) {
+                            break;
+                        }
+                        if (autoCutDue(cutDone, t1)) {
+                            cutDone = true;
+                            doAutoCut(n);
+                        }
+                        sleep(600);
+                    }
+                    afterCall(n);
+                } else {
+                    say("Call #" + n + " connect nahi hua",
+                            "Call #" + n + " connect nahi hua  " + now());
+                }
+                if (stopFlag) {
+                    break;
+                }
+                countdown(intervalSec, n);
+            } else {
+                long cycleMs = intervalSec * 1000L;
+                boolean connected = false;
+                boolean cutDone = false;
+                while (!stopFlag) {
+                    long el = SystemClock.elapsedRealtime() - placedAt;
+                    if (el >= cycleMs) {
+                        break;
+                    }
+                    boolean up = inCall();
+                    if (up && !connected) {
+                        connected = true;
+                        onConnected(n);
+                    }
+                    if (!up && !cutByApp) {
+                        if (connected || el > 15000L) {
+                            break;
                         }
                     }
-                    sleep(600);
+                    if (up && autoCutDue(cutDone, placedAt)) {
+                        cutDone = true;
+                        if (doAutoCut(n)) {
+                            cutByApp = true;
+                        }
+                    }
+                    long remain = (cycleMs - el + 999L) / 1000L;
+                    say("Agli call " + fmt(remain) + " me (#" + (n + 1) + ")", null);
+                    if (remain % 5 == 0) {
+                        push("Call Loop chalu", "Agli call " + fmt(remain) + " me");
+                    }
+                    sleep(500);
                 }
-                muteOn(false);
-                speakerOn(false);
-                say("Call #" + n + " khatam", "Call #" + n + " khatam  " + now());
-            } else {
-                say("Call #" + n + " connect nahi hua", "Call #" + n + " connect nahi hua  " + now());
-            }
-
-            if (stopFlag) {
-                break;
-            }
-
-            for (int s = intervalSec; s > 0 && !stopFlag; s--) {
-                say("Agli call " + s + " second me", null);
-                if (s % 15 == 0) {
-                    push("Call Loop chalu", "Agli call " + s + "s me (#" + (attempt + 1) + ")");
+                if (stopFlag) {
+                    break;
                 }
-                sleep(1000);
+                endLiveCall();
+                afterCall(n);
             }
         }
         runningFlag = false;
@@ -278,6 +287,79 @@ public class CallLoopService extends Service {
                 stopSelf();
             }
         });
+    }
+
+    private void onConnected(int n) {
+        say("Call #" + n + " connect hui", "Call #" + n + " connect  " + now());
+        if (prefBool("muteCall", false)) {
+            muteOn(true);
+        }
+        if (prefBool("speakerCall", false)) {
+            speakerOn(true);
+        }
+        if (prefBool("holdCall", false)) {
+            if (!holdsDialerRole()) {
+                say("Hold nahi laga - default dialer chahiye",
+                        "Call #" + n + ": hold ke liye default dialer chahiye");
+            } else if (!DialerInCallService.holdNow(true)) {
+                say("Hold nahi laga", "Call #" + n + ": hold fail hua");
+            }
+        }
+    }
+
+    private boolean autoCutDue(boolean cutDone, long sinceMs) {
+        if (cutDone || !prefBool("autoCutOn", false)) {
+            return false;
+        }
+        int cut = prefInt("autoCutSec", 30);
+        return cut >= 5 && SystemClock.elapsedRealtime() - sinceMs >= cut * 1000L;
+    }
+
+    private boolean doAutoCut(int n) {
+        if (hangUp()) {
+            say("Auto-cut: call kaat di", "Call #" + n + " auto-cut ho gayi");
+            return true;
+        }
+        say("Auto-cut nahi ho paya",
+                "Auto-cut ke liye call cut permission ya dialer role chahiye");
+        return false;
+    }
+
+    private void afterCall(int n) {
+        muteOn(false);
+        speakerOn(false);
+        say("Call #" + n + " khatam", "Call #" + n + " khatam  " + now());
+    }
+
+    private void endLiveCall() {
+        if (!inCall()) {
+            return;
+        }
+        hangUp();
+        long t = SystemClock.elapsedRealtime();
+        while (!stopFlag && SystemClock.elapsedRealtime() - t < 6000L) {
+            if (!inCall()) {
+                return;
+            }
+            sleep(400);
+        }
+    }
+
+    private void countdown(int secs, int n) {
+        for (int s = secs; s > 0 && !stopFlag; s--) {
+            say("Agli call " + fmt(s) + " me (#" + (n + 1) + ")", null);
+            if (s % 5 == 0) {
+                push("Call Loop chalu", "Agli call " + fmt(s) + " me");
+            }
+            sleep(1000);
+        }
+    }
+
+    private String fmt(long sec) {
+        long v = sec < 0 ? 0 : sec;
+        long m = v / 60;
+        long s = v % 60;
+        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
     }
 
     private boolean prefBool(String k, boolean d) {
