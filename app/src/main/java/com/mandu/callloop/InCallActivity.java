@@ -230,6 +230,68 @@ public class InCallActivity extends Activity {
         cap.setLetterSpacing(0.22f);
         col.addView(cap);
 
+        if (DialerInCallService.ringingNow() && DialerInCallService.liveCallCount() > 1) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            GradientDrawable cbg = new GradientDrawable();
+            cbg.setColor(0x1FFFFFFF);
+            cbg.setCornerRadius(dp(18));
+            cbg.setStroke(dp(1), 0x33FFFFFF);
+            card.setBackground(cbg);
+            card.setPadding(dp(16), dp(12), dp(16), dp(12));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.bottomMargin = dp(12);
+            col.addView(card, 1);
+
+            TextView t1 = new TextView(this);
+            t1.setText("CALL AA RAHI HAI");
+            t1.setTextColor(0xFF8FA6BE);
+            t1.setTextSize(10.5f);
+            t1.setTypeface(Typeface.DEFAULT_BOLD);
+            t1.setLetterSpacing(0.18f);
+            card.addView(t1);
+
+            TextView t2 = new TextView(this);
+            t2.setText(secondNumber());
+            t2.setTextColor(0xFFF2F7FC);
+            t2.setTextSize(20f);
+            t2.setTypeface(Typeface.DEFAULT_BOLD);
+            t2.setPadding(0, dp(4), 0, dp(2));
+            card.addView(t2);
+
+            TextView t3 = new TextView(this);
+            t3.setText("Answer karne par ye call hold par chali jayegi");
+            t3.setTextColor(0xFF8FA6BE);
+            t3.setTextSize(12f);
+            card.addView(t3);
+
+            LinearLayout btns = new LinearLayout(this);
+            btns.setOrientation(LinearLayout.HORIZONTAL);
+            btns.setPadding(0, dp(10), 0, 0);
+            View ans = roundButton(R.drawable.ic_end, 0xFF35D6A0, 0xFFFFFFFF, 56);
+            ans.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    DialerInCallService.answerRinging();
+                    refresh();
+                }
+            });
+            View dec = roundButton(R.drawable.ic_end, 0xFFFF5C63, 0xFFFFFFFF, 56);
+            dec.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    DialerInCallService.rejectRinging();
+                    refresh();
+                }
+            });
+            LinearLayout.LayoutParams a1 = new LinearLayout.LayoutParams(dp(56), dp(56));
+            a1.rightMargin = dp(12);
+            btns.addView(ans, a1);
+            btns.addView(dec, new LinearLayout.LayoutParams(dp(56), dp(56)));
+            card.addView(btns);
+        }
+
         FrameLayout hero = new FrameLayout(this);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(190));
@@ -359,6 +421,20 @@ public class InCallActivity extends Activity {
                 refresh();
             }
         });
+    }
+
+    private String secondNumber() {
+        try {
+            Call c = DialerInCallService.ringingCall();
+            if (c != null && c.getDetails().getHandle() != null) {
+                String n = c.getDetails().getHandle().getSchemeSpecificPart();
+                if (n != null && !n.isEmpty()) {
+                    return n;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "Unknown";
     }
 
     private View cutButton() {
