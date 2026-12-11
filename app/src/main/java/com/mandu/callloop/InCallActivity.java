@@ -38,6 +38,10 @@ public class InCallActivity extends Activity {
     private View declineBtn;
     private View endBtn;
     private View muteBtn;
+    private View holdBtn;
+    private View keypadBtn;
+    private View recBtn;
+    private View vidBtn;
     private View spkBtn;
     private View loopBtn;
     private ImageView muteIco;
@@ -96,6 +100,10 @@ public class InCallActivity extends Activity {
         } else if ("end".equals(act)) {
             DialerInCallService.endCall();
             finish();
+        } else if ("mute".equals(act)) {
+            DialerInCallService.toggleMute();
+        } else if ("speaker".equals(act)) {
+            DialerInCallService.toggleSpeaker();
         }
     }
 
@@ -355,10 +363,30 @@ public class InCallActivity extends Activity {
         elp.topMargin = dp(6);
         col.addView(endBtn, elp);
 
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.HORIZONTAL);
+        grid.setGravity(Gravity.CENTER);
+        grid.setPadding(0, dp(14), 0, 0);
+        holdBtn = roundButton(R.drawable.ic_mic, 0xFF16283C, 0xFFEAF3FB, 56);
+        keypadBtn = roundButton(R.drawable.ic_spk, 0xFF16283C, 0xFFEAF3FB, 56);
+        recBtn = roundButton(R.drawable.ic_mic, 0xFF16283C, 0xFF5C6B7A, 56);
+        vidBtn = roundButton(R.drawable.ic_spk, 0xFF16283C, 0xFF5C6B7A, 56);
+        LinearLayout.LayoutParams g1 = new LinearLayout.LayoutParams(dp(56), dp(56));
+        g1.rightMargin = dp(10);
+        grid.addView(holdBtn, g1);
+        grid.addView(keypadBtn, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        LinearLayout.LayoutParams g3 = new LinearLayout.LayoutParams(dp(56), dp(56));
+        g3.leftMargin = dp(10);
+        grid.addView(recBtn, g3);
+        LinearLayout.LayoutParams g4 = new LinearLayout.LayoutParams(dp(56), dp(56));
+        g4.leftMargin = dp(10);
+        grid.addView(vidBtn, g4);
+        col.addView(grid);
+
         LinearLayout ctlRow = new LinearLayout(this);
         ctlRow.setOrientation(LinearLayout.HORIZONTAL);
         ctlRow.setGravity(Gravity.CENTER);
-        ctlRow.setPadding(0, dp(20), 0, 0);
+        ctlRow.setPadding(0, dp(14), 0, 0);
         muteBtn = roundButton(R.drawable.ic_mic, 0xFF16283C, 0xFFEAF3FB, 66);
         muteIco = (ImageView) ((FrameLayout) muteBtn).getChildAt(0);
         spkBtn = roundButton(R.drawable.ic_spk, 0xFF16283C, 0xFFEAF3FB, 66);
@@ -412,6 +440,33 @@ public class InCallActivity extends Activity {
                 refresh();
             }
         });
+        holdBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                DialerInCallService.setHold(!DialerInCallService.isHeld());
+                refresh();
+            }
+        });
+        keypadBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openDtmf();
+            }
+        });
+        recBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                systemNote("Recording",
+                        "Android 10 se third-party app call ki awaaz record nahi kar sakti. Ye button system dialer ke paas hota hai, isliye yahan band hai.");
+            }
+        });
+        vidBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                systemNote("Video call",
+                        "VoLTE voice call me video add nahi ho sakta - video ke liye alag app chahiye. Ye control system dialer ke paas bhi nahi hota.");
+            }
+        });
         loopBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -435,6 +490,60 @@ public class InCallActivity extends Activity {
         } catch (Throwable ignored) {
         }
         return "Unknown";
+    }
+
+    private void systemNote(String title, String msg) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(msg)
+                .setPositiveButton("Theek hai", null)
+                .show();
+    }
+
+    private void openDtmf() {
+        final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(8), dp(16), dp(8));
+        String[][] keys = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"*", "0", "#"}};
+        for (String[] rowKeys : keys) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (final String k : rowKeys) {
+                TextView b = new TextView(this);
+                b.setText(k);
+                b.setTextSize(22f);
+                b.setTypeface(Typeface.DEFAULT_BOLD);
+                b.setTextColor(0xFFEAF3FB);
+                b.setGravity(Gravity.CENTER);
+                GradientDrawable g = new GradientDrawable();
+                g.setColor(0xFF16283C);
+                g.setCornerRadius(dp(14));
+                b.setBackground(g);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(56), 1f);
+                lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+                row.addView(b, lp);
+                b.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        DialerInCallService.playDtmf(k.charAt(0));
+                    }
+                });
+            }
+            box.addView(row);
+        }
+        holder[0] = new android.app.AlertDialog.Builder(this)
+                .setTitle("Keypad")
+                .setView(box)
+                .setNegativeButton("Band karo", null)
+                .create();
+        holder[0].setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(android.content.DialogInterface d) {
+                DialerInCallService.stopDtmf();
+            }
+        });
+        holder[0].show();
     }
 
     private View cutButton() {
@@ -558,6 +667,9 @@ public class InCallActivity extends Activity {
             ring.stop();
         }
 
+        boolean held = DialerInCallService.isHeld();
+        styleRound(holdBtn, held);
+
         boolean muted = DialerInCallService.isMuted();
         boolean speaker = DialerInCallService.isSpeaker();
         styleRound(muteBtn, muted);
@@ -570,6 +682,10 @@ public class InCallActivity extends Activity {
         answerBtn.setVisibility(showRing ? View.VISIBLE : View.GONE);
         declineBtn.setVisibility(showRing ? View.VISIBLE : View.GONE);
         endBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        holdBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        keypadBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        recBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        vidBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
         muteBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
         spkBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
         loopBtn.setVisibility(running && !showRing ? View.VISIBLE : View.GONE);
