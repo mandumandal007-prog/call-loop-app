@@ -42,9 +42,6 @@ public class InCallActivity extends Activity {
     private View keypadBtn;
     private View recBtn;
     private View vidBtn;
-    private View addBtn;
-    private View moreBtn;
-    private LinearLayout gridRow;
     private View spkBtn;
     private View loopBtn;
     private ImageView muteIco;
@@ -74,7 +71,6 @@ public class InCallActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle saved) {
-        try {
         super.onCreate(saved);
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
@@ -85,10 +81,6 @@ public class InCallActivity extends Activity {
         }
         build();
         handle(getIntent());
-    
-        } catch (Throwable t) {
-            android.util.Log.e("CallLoop", "incall activity create", t);
-        }
     }
 
     @Override
@@ -372,57 +364,40 @@ public class InCallActivity extends Activity {
         col.addView(endBtn, elp);
 
         LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        grid.setPadding(0, dp(12), 0, 0);
-        gridRow = grid;
-
-        LinearLayout row1 = new LinearLayout(this);
-        row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.setGravity(Gravity.CENTER);
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        row2.setGravity(Gravity.CENTER);
-        row2.setPadding(0, dp(12), 0, 0);
-
-        muteBtn = roundButton(R.drawable.ic_mic, 0xFF16283C, 0xFFEAF3FB, 60);
-        muteIco = (ImageView) ((FrameLayout) muteBtn).getChildAt(0);
-        spkBtn = roundButton(R.drawable.ic_spk, 0xFF16283C, 0xFFEAF3FB, 60);
-        keypadBtn = roundButton(R.drawable.ic_keypad, 0xFF16283C, 0xFFEAF3FB, 60);
-        holdBtn = roundButton(R.drawable.ic_hold, 0xFF16283C, 0xFFEAF3FB, 60);
-        recBtn = roundButton(R.drawable.ic_rec, 0xFF16283C, 0xFF5C6B7A, 60);
-        vidBtn = roundButton(R.drawable.ic_video, 0xFF16283C, 0xFF5C6B7A, 60);
-        addBtn = roundButton(R.drawable.ic_addcall, 0xFF16283C, 0xFFEAF3FB, 60);
-        moreBtn = roundButton(R.drawable.ic_more, 0xFF16283C, 0xFFEAF3FB, 60);
-
-        LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(dp(60), dp(60));
-        c1.leftMargin = dp(6); c1.rightMargin = dp(6);
-        row1.addView(muteBtn, c1);
-        LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(dp(60), dp(60));
-        c2.leftMargin = dp(6); c2.rightMargin = dp(6);
-        row1.addView(spkBtn, c2);
-        LinearLayout.LayoutParams c3 = new LinearLayout.LayoutParams(dp(60), dp(60));
-        c3.leftMargin = dp(6); c3.rightMargin = dp(6);
-        row1.addView(keypadBtn, c3);
-        LinearLayout.LayoutParams c4 = new LinearLayout.LayoutParams(dp(60), dp(60));
-        c4.leftMargin = dp(6); c4.rightMargin = dp(6);
-        row1.addView(holdBtn, c4);
-
-        LinearLayout.LayoutParams c5 = new LinearLayout.LayoutParams(dp(60), dp(60));
-        c5.leftMargin = dp(6); c5.rightMargin = dp(6);
-        row2.addView(recBtn, c5);
-        LinearLayout.LayoutParams c6 = new LinearLayout.LayoutParams(dp(60), dp(60));
-        c6.leftMargin = dp(6); c6.rightMargin = dp(6);
-        row2.addView(vidBtn, c6);
-        LinearLayout.LayoutParams c7 = new LinearLayout.LayoutParams(dp(60), dp(60));
-        c7.leftMargin = dp(6); c7.rightMargin = dp(6);
-        row2.addView(addBtn, c7);
-        LinearLayout.LayoutParams c8 = new LinearLayout.LayoutParams(dp(60), dp(60));
-        c8.leftMargin = dp(6); c8.rightMargin = dp(6);
-        row2.addView(moreBtn, c8);
-
-        grid.addView(row1);
-        grid.addView(row2);
+        grid.setOrientation(LinearLayout.HORIZONTAL);
+        grid.setGravity(Gravity.CENTER);
+        grid.setPadding(0, dp(14), 0, 0);
+        holdBtn = roundButton(R.drawable.ic_mic, 0xFF16283C, 0xFFEAF3FB, 56);
+        keypadBtn = roundButton(R.drawable.ic_spk, 0xFF16283C, 0xFFEAF3FB, 56);
+        recBtn = roundButton(R.drawable.ic_mic, 0xFF16283C, 0xFF5C6B7A, 56);
+        vidBtn = roundButton(R.drawable.ic_spk, 0xFF16283C, 0xFF5C6B7A, 56);
+        LinearLayout.LayoutParams g1 = new LinearLayout.LayoutParams(dp(56), dp(56));
+        g1.rightMargin = dp(10);
+        grid.addView(holdBtn, g1);
+        grid.addView(keypadBtn, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        LinearLayout.LayoutParams g3 = new LinearLayout.LayoutParams(dp(56), dp(56));
+        g3.leftMargin = dp(10);
+        grid.addView(recBtn, g3);
+        LinearLayout.LayoutParams g4 = new LinearLayout.LayoutParams(dp(56), dp(56));
+        g4.leftMargin = dp(10);
+        grid.addView(vidBtn, g4);
         col.addView(grid);
+
+        LinearLayout ctlRow = new LinearLayout(this);
+        ctlRow.setOrientation(LinearLayout.HORIZONTAL);
+        ctlRow.setGravity(Gravity.CENTER);
+        ctlRow.setPadding(0, dp(14), 0, 0);
+        muteBtn = roundButton(R.drawable.ic_mic, 0xFF16283C, 0xFFEAF3FB, 66);
+        muteIco = (ImageView) ((FrameLayout) muteBtn).getChildAt(0);
+        spkBtn = roundButton(R.drawable.ic_spk, 0xFF16283C, 0xFFEAF3FB, 66);
+        spkIco = (ImageView) ((FrameLayout) spkBtn).getChildAt(0);
+        LinearLayout.LayoutParams m1 = new LinearLayout.LayoutParams(dp(66), dp(66));
+        m1.rightMargin = dp(14);
+        ctlRow.addView(muteBtn, m1);
+        LinearLayout.LayoutParams m2 = new LinearLayout.LayoutParams(dp(66), dp(66));
+        m2.leftMargin = dp(14);
+        ctlRow.addView(spkBtn, m2);
+        col.addView(ctlRow);
 
         loopBtn = quietButton("Loop band karo");
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
@@ -476,26 +451,6 @@ public class InCallActivity extends Activity {
             @Override
             public void onClick(View v) {
                 openDtmf();
-            }
-        });
-        addBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                systemNote("Add call",
-                        "Keypad khulta hai - wahan se doosra number dial karo, pehli call apne aap hold par chali jayegi.");
-                try {
-                    Intent i = new Intent(InCallActivity.this, DialerActivity.class);
-                    i.setAction(Intent.ACTION_DIAL);
-                    startActivity(i);
-                } catch (Throwable ignored) {
-                }
-            }
-        });
-        moreBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                systemNote("Call info",
-                        "Sab controls screen par hi hain. Conference me Manage ke liye call par doosri call jodo, phir title par Manage dikhega.");
             }
         });
         recBtn.setOnClickListener(new View.OnClickListener() {
@@ -727,9 +682,12 @@ public class InCallActivity extends Activity {
         answerBtn.setVisibility(showRing ? View.VISIBLE : View.GONE);
         declineBtn.setVisibility(showRing ? View.VISIBLE : View.GONE);
         endBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
-        if (gridRow != null) {
-            gridRow.setVisibility(showRing ? View.GONE : View.VISIBLE);
-        }
+        holdBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        keypadBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        recBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        vidBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        muteBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+        spkBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
         loopBtn.setVisibility(running && !showRing ? View.VISIBLE : View.GONE);
     }
 }
