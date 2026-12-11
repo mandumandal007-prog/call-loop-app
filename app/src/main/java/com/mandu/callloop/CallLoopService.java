@@ -18,6 +18,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
+import android.widget.RemoteViews;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -35,6 +36,14 @@ public class CallLoopService extends Service {
 
     public static final String ACTION_START = "com.mandu.callloop.START";
     public static final String ACTION_STOP = "com.mandu.callloop.STOP";
+    public static final String ACTION_MUTE = "com.mandu.callloop.MUTE";
+    public static final String ACTION_SPEAKER = "com.mandu.callloop.SPEAKER";
+
+    public static volatile boolean liveMute = false;
+    public static volatile boolean liveSpeaker = false;
+
+    private String lastTitle = "Call Loop";
+    private String lastText = "Taiyaar hai";
 
     private static final String CHANNEL = "call_loop";
     private static final int NOTIF_ID = 4711;
@@ -110,6 +119,20 @@ public class CallLoopService extends Service {
             return START_NOT_STICKY;
         }
 
+        if (ACTION_MUTE.equals(action)) {
+            liveMute = !liveMute;
+            muteOn(liveMute);
+            push(lastTitle, lastText);
+            return START_STICKY;
+        }
+
+        if (ACTION_SPEAKER.equals(action)) {
+            liveSpeaker = !liveSpeaker;
+            speakerOn(liveSpeaker);
+            push(lastTitle, lastText);
+            return START_STICKY;
+        }
+
         if (ACTION_START.equals(action)) {
             String n = intent.getStringExtra("number");
             if (n != null && n.length() > 0) {
@@ -121,6 +144,8 @@ public class CallLoopService extends Service {
             screenMode = intent.getIntExtra("mode", 0);
             savePrefs();
             saveRunning(true);
+            liveMute = false;
+            liveSpeaker = false;
             startLoop();
             return START_STICKY;
         }
@@ -537,6 +562,8 @@ public class CallLoopService extends Service {
     }
 
     private void push(String title, String text) {
+        lastTitle = title;
+        lastText = text;
         try {
             NotificationManager nm =
                     (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -556,20 +583,65 @@ public class CallLoopService extends Service {
         stopIntent.setAction(ACTION_STOP);
         PendingIntent stopPi = PendingIntent.getService(this, 1, stopIntent, PENDING_FLAGS);
 
+        Intent muteIntent = new Intent(this, CallLoopService.class);
+        muteIntent.setAction(ACTION_MUTE);
+        PendingIntent mutePi = PendingIntent.getService(this, 2, muteIntent, PENDING_FLAGS);
+
+        Intent spkIntent = new Intent(this, CallLoopService.class);
+        spkIntent.setAction(ACTION_SPEAKER);
+        PendingIntent spkPi = PendingIntent.getService(this, 3, spkIntent, PENDING_FLAGS);
+
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int ink = night ? 0xFFF2F4F8 : 0xFF1B1B1F;
+        int muted = night ? 0xFF9AA3B2 : 0xFF5B6172;
+        int pillIdle = night ? R.drawable.pill_dark : R.drawable.pill_light;
+        int pillCut = night ? R.drawable.pill_cut_dark : R.drawable.pill_cut_light;
+        int cutInk = night ? 0xFFFF8A8A : 0xFFC5221F;
+        int onInk = 0xFFFFFFFF;
+
+        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_loop);
+        rv.setTextViewText(R.id.nt_title, title == null ? "Call Loop" : title);
+        rv.setTextViewText(R.id.nt_sub, text == null ? "" : text);
+        rv.setTextColor(R.id.nt_title, ink);
+        rv.setTextColor(R.id.nt_sub, muted);
+
+        rv.setInt(R.id.nt_mute, "setBackgroundResource", liveMute ? R.drawable.pill_on : pillIdle);
+        rv.setImageViewResource(R.id.nt_mute_ico, liveMute ? R.drawable.ic_mic_off : R.drawable.ic_mic);
+        rv.setInt(R.id.nt_mute_ico, "setColorFilter", liveMute ? onInk : ink);
+        rv.setTextColor(R.id.nt_mute_tx, liveMute ? onInk : ink);
+        rv.setTextViewText(R.id.nt_mute_tx, liveMute ? "Unmute" : "Mute");
+        rv.setOnClickPendingIntent(R.id.nt_mute, mutePi);
+
+        rv.setInt(R.id.nt_spk, "setBackgroundResource", liveSpeaker ? R.drawable.pill_on : pillIdle);
+        rv.setInt(R.id.nt_spk_ico, "setColorFilter", liveSpeaker ? onInk : ink);
+        rv.setTextColor(R.id.nt_spk_tx, liveSpeaker ? onInk : ink);
+        rv.setTextViewText(R.id.nt_spk_tx, "Speaker");
+        rv.setOnClickPendingIntent(R.id.nt_spk, spkPi);
+
+        rv.setInt(R.id.nt_cut, "setBackgroundResource", pillCut);
+        rv.setInt(R.id.nt_cut_ico, "setColorFilter", cutInk);
+        rv.setTextColor(R.id.nt_cut_tx, cutInk);
+        rv.setTextViewText(R.id.nt_cut_tx, "STOP");
+        rv.setOnClickPendingIntent(R.id.nt_cut, stopPi);
+
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             b = new Notification.Builder(this, CHANNEL);
         } else {
             b = new Notification.Builder(this);
         }
-        b.setContentTitle(title)
-                .setContentText(text)
+        b.setContentTitle(title == null ? "Call Loop" : title)
+                .setContentText(text == null ? "" : text)
                 .setSmallIcon(R.drawable.ic_fg)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
+                .setShowWhen(false)
                 .setContentIntent(pi)
-                .addAction(new Notification.Action.Builder(
-                        Icon.createWithResource(this, R.drawable.ic_fg), "STOP", stopPi).build());
+                .setCustomContentView(rv)
+                .setCustomBigContentView(rv)
+                .setStyle(new Notification.DecoratedCustomViewStyle());
         if (Build.VERSION.SDK_INT < 26) {
             b.setPriority(Notification.PRIORITY_LOW);
         }
