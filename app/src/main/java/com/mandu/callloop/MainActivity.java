@@ -51,6 +51,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private static final int T_CUT = 1;
     private static final int T_MUTE = 2;
     private static final int T_BOOT = 3;
+    private static final int T_SPK = 4;
+    private static final int T_HOLD = 5;
 
     private EditText numIn;
     private EditText gapIn;
@@ -75,8 +77,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private TextView roleTxt;
     private Button roleBtn;
     private final List<String> lines = new ArrayList<String>();
-    private final Button[] toggles = new Button[4];
-    private final boolean[] flags = new boolean[4];
+    private final Button[] toggles = new Button[6];
+    private final boolean[] flags = new boolean[6];
     private EditText cutSecIn;
 
     @Override
@@ -422,6 +424,12 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         toggleRow(cFeat, T_MUTE, "Call mute",
                 "Call lage to mic band rahega - IVR ki awaaz sunni nahi padegi.");
 
+        toggleRow(cFeat, T_SPK, "Speaker auto ON",
+                "Call lage to awaaz speaker par chali jayegi.");
+
+        toggleRow(cFeat, T_HOLD, "Hold auto (dialer chahiye)",
+                "Call lage to hold par chali jayegi. Ye sirf tab kaam karta hai jab app default dialer ho - warna hold nahi lagega aur call chalti rahegi.");
+
         LinearLayout tileBox = new LinearLayout(this);
         tileBox.setOrientation(LinearLayout.VERTICAL);
         tileBox.setPadding(0, dp(10), 0, dp(10));
@@ -501,7 +509,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     }
 
     private void refreshFeatures() {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 6; i++) {
             Button b = toggles[i];
             if (b == null) {
                 continue;
@@ -520,6 +528,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         }
         if (which == T_DATA && flags[T_DATA]) {
             toast("Data chal raha ho to call nahi jayegi");
+        }
+        if (which == T_HOLD && flags[T_HOLD] && !roleHeld()) {
+            toast("Hold ke liye default dialer banana padega - abhi sirf speaker lagega");
         }
     }
 
@@ -841,6 +852,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 .putBoolean("autoCutOn", flags[T_CUT])
                 .putBoolean("muteCall", flags[T_MUTE])
                 .putBoolean("bootRestart", flags[T_BOOT])
+                .putBoolean("speakerCall", flags[T_SPK])
+                .putBoolean("holdCall", flags[T_HOLD])
                 .putInt("autoCutSec", parseInt(cutSecIn.getText().toString(), 30))
                 .apply();
     }
@@ -856,6 +869,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         flags[T_CUT] = p.getBoolean("autoCutOn", false);
         flags[T_MUTE] = p.getBoolean("muteCall", false);
         flags[T_BOOT] = p.getBoolean("bootRestart", true);
+        flags[T_SPK] = p.getBoolean("speakerCall", false);
+        flags[T_HOLD] = p.getBoolean("holdCall", false);
         cutSecIn.setText(String.valueOf(p.getInt("autoCutSec", 30)));
         unitBtn.setText(unitMinutes ? "minute" : "second");
         refreshFeatures();
