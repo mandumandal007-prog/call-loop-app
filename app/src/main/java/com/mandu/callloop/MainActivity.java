@@ -667,6 +667,10 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         c5.addView(logTxt);
         root.addView(c5);
 
+        LinearLayout cNew = card();
+        cNew.addView(caption("NAYE SWITCHES (ON/OFF)"));
+        root.addView(cNew);
+
         LinearLayout cFeat = card();
         cFeat.addView(caption("SMART SETTINGS"));
 
@@ -734,28 +738,28 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         toggleRow(cFeat, T_BOOT, "Restart ke baad chalu",
                 "Phone restart ho aur loop pehle chalu tha to apne aap shuru ho jayega.");
 
-        toggleRow(cFeat, T_CRASHSHARE, "Crash report share button",
+        toggleRow(cNew, T_CRASHSHARE, "Crash report share button",
                 "App band hone ke baad jo error dialog aata hai, usme Share button dikhega taaki error bhej sako. OFF karne par sirf Theek hai rahega.");
 
-        toggleRow(cFeat, T_FAILSTOP, "5 fail par loop band",
+        toggleRow(cNew, T_FAILSTOP, "5 fail par loop band",
                 "Agar lagatar 5 call lag hi na paye (network ya SIM problem) to loop khud band ho jayega aur bata dega. OFF karne par loop chalta rahega.");
 
-        toggleRow(cFeat, T_SETTLE, "Call ke baad 2 second ruko",
+        toggleRow(cNew, T_SETTLE, "Call ke baad 2 second ruko",
                 "Ek call khatam hone ke baad agli call 2 second baad lagti hai, taaki phone purani call poori tarah band kar le. OFF karne par turant agli call.");
 
-        toggleRow(cFeat, T_RETRY, "Fail par 15 second rukо",
+        toggleRow(cNew, T_RETRY, "Fail par 15 second rukо",
                 "Call lagane me fail ho jaye (network ya signal issue) to agla try 15 second baad hoga, turant nahi. OFF karne par turant agla try hoga.");
 
-        toggleRow(cFeat, T_SUM, "Loop summary",
+        toggleRow(cNew, T_SUM, "Loop summary",
                 "Loop band hone par log me likha aayega kitni call lagi aur kitni judi.");
 
-        toggleRow(cFeat, T_VIBE, "Call judne par vibrate",
+        toggleRow(cNew, T_VIBE, "Call judne par vibrate",
                 "Call connect hote hi phone halka vibrate karega - screen dekhe bina pata chal jayega.");
 
-        toggleRow(cFeat, T_CUTCONN, "Auto-cut connect ke baad se",
+        toggleRow(cNew, T_CUTCONN, "Auto-cut connect ke baad se",
                 "Auto-cut ka time call judne ke baad se ginta hai, lagne ke baad se nahi. OFF karne par purana tarika - number lagne ke baad se.");
 
-        toggleRow(cFeat, T_TICK, "Notification har second",
+        toggleRow(cNew, T_TICK, "Notification har second",
                 "Countdown notification me har second update hota hai. OFF karne par har 5 second me - battery thodi bachegi.");
 
         root.addView(cFeat);
