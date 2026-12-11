@@ -476,20 +476,201 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         root.addView(c3);
 
         LinearLayout cMode = card();
-        cMode.addView(caption("CALL KAISE DIKHEGI"));
-        TextView fixedLine = new TextView(this);
-        fixedLine.setText("Sirf notification");
-        fixedLine.setTextColor(ACCENT);
-        fixedLine.setTextSize(15f);
-        fixedLine.setTypeface(Typeface.DEFAULT_BOLD);
-        fixedLine.setPadding(0, dp(6), 0, dp(4));
-        cMode.addView(fixedLine);
+        cMode.addView(caption("LOOP KE WAQT APP KI SCREEN"));
+        LinearLayout mrow = new LinearLayout(this);
+        mrow.setOrientation(LinearLayout.HORIZONTAL);
+        cardModeBtn = pill("Full card");
+        notifModeBtn = pill("Sirf notification");
+        LinearLayout.LayoutParams mlp1 = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        mlp1.rightMargin = dp(8);
+        mrow.addView(cardModeBtn, mlp1);
+        mrow.addView(notifModeBtn, new LinearLayout.LayoutParams(0, dp(46), 1f));
+        cardModeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                notifOnly = false;
+                refreshMode();
+                savePrefs();
+            }
+        });
+        notifModeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                notifOnly = true;
+                refreshMode();
+                savePrefs();
+            }
+        });
+        cMode.addView(mrow);
         TextView modeHint = new TextView(this);
-        modeHint.setText("Har call - loop ki ho ya incoming - sirf upar notification me dikhegi. App apni screen khud kabhi nahi kholti; call card tab khulta hai jab tum notification par tap karo. Incoming call me banner par Answer aur Decline hote hain.");
+        modeHint.setText("Ye sirf loop ki call par lagta hai - incoming call par nahi. Full card: loop ki call par app ka card upar aayega. Sirf notification: phone home chala jayega, sirf notification dikhega.");
         modeHint.setTextColor(MUTED);
         modeHint.setTextSize(11f);
+        modeHint.setPadding(0, dp(10), 0, 0);
         cMode.addView(modeHint);
         root.addView(cMode);
+
+        LinearLayout cIncoming = card();
+        cIncoming.addView(caption("CALL AANE PAR"));
+        TextView inHint = new TextView(this);
+        inHint.setText("Koi bhi call aaye to kaisa dikhe. Full screen: call screen khud khulti hai. Sirf notification: upar banner, Answer aur Decline ke saath.");
+        inHint.setTextColor(MUTED);
+        inHint.setTextSize(11f);
+        cIncoming.addView(inHint);
+        LinearLayout inSeg = new LinearLayout(this);
+        inSeg.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams inLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        inLp.topMargin = dp(10);
+        inSeg.setLayoutParams(inLp);
+        final int curIn = getSharedPreferences("loop", MODE_PRIVATE).getInt("incomingUi", 0);
+        String[] inNames = {"Full screen", "Notification"};
+        for (int i = 0; i < 2; i++) {
+            final int mode = i;
+            Button ib = pill(inNames[i]);
+            if (curIn == i) {
+                ib.setTextColor(ACCENT);
+            }
+            ib.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    getSharedPreferences("loop", MODE_PRIVATE).edit().putInt("incomingUi", mode).apply();
+                    recreate();
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            lp.rightMargin = dp(6);
+            inSeg.addView(ib, lp);
+        }
+        cIncoming.addView(inSeg);
+        root.addView(cIncoming);
+
+
+
+
+        statusTxt = new TextView(this);
+        statusTxt.setTextColor(MUTED);
+        statusTxt.setTextSize(15f);
+        statusTxt.setTypeface(Typeface.DEFAULT_BOLD);
+        statusTxt.setGravity(Gravity.CENTER);
+        statusTxt.setPadding(0, dp(12), 0, dp(16));
+        statusTxt.setText("Band hai");
+        root.addView(statusTxt);
+
+        LinearLayout c4 = card();
+        c4.addView(caption("PHONE KI PERMISSION"));
+        permCall = new TextView(this);
+        permOverlay = new TextView(this);
+        permBattery = new TextView(this);
+        dotCall = dot();
+        dotOverlay = dot();
+        dotBattery = dot();
+
+        LinearLayout r1 = permRow("Call permission", dotCall, permCall);
+        LinearLayout r2 = permRow("Display over other apps", dotOverlay, permOverlay);
+        LinearLayout r3 = permRow("Battery no restriction", dotBattery, permBattery);
+
+        r1.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                askCallPerms();
+            }
+        });
+        r2.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                askOverlay();
+            }
+        });
+        r3.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                askBattery();
+            }
+        });
+        c4.addView(r1);
+        c4.addView(r2);
+        c4.addView(r3);
+        root.addView(c4);
+
+        LinearLayout c5 = card();
+        c5.addView(caption("HISAAB"));
+        logTxt = new TextView(this);
+        logTxt.setTextColor(MUTED);
+        logTxt.setTextSize(12f);
+        logTxt.setText("Abhi kuch nahi");
+        c5.addView(logTxt);
+        root.addView(c5);
+
+        LinearLayout cFeat = card();
+        cFeat.addView(caption("SMART SETTINGS"));
+
+        toggleRow(cFeat, T_DATA, "Smart data check",
+                "Data chal raha ho to call nahi lagayegi. Data band ho to hi call jayegi.");
+
+        toggleRow(cFeat, T_CUT, "Auto-cut",
+                "Call lage to itne second baad khud cut ho jayegi, phir interval ke baad dobara.");
+
+        LinearLayout cutBox = new LinearLayout(this);
+        cutBox.setOrientation(LinearLayout.HORIZONTAL);
+        cutBox.setGravity(Gravity.CENTER_VERTICAL);
+        cutBox.setPadding(0, 0, 0, dp(4));
+        TextView cutLbl = new TextView(this);
+        cutLbl.setText("Call kitne second chale");
+        cutLbl.setTextColor(MUTED);
+        cutLbl.setTextSize(12f);
+        cutBox.addView(cutLbl, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        cutSecIn = field("30", InputType.TYPE_CLASS_NUMBER);
+        cutSecIn.setTextSize(18f);
+        cutBox.addView(cutSecIn, new LinearLayout.LayoutParams(
+                dp(90), ViewGroup.LayoutParams.WRAP_CONTENT));
+        cFeat.addView(cutBox);
+
+        toggleRow(cFeat, T_MUTE, "Call mute",
+                "Call lage to mic band rahega - IVR ki awaaz sunni nahi padegi.");
+
+        toggleRow(cFeat, T_SPK, "Speaker auto ON",
+                "Call lage to awaaz speaker par chali jayegi.");
+
+        toggleRow(cFeat, T_HOLD, "Hold auto (dialer chahiye)",
+                "Call lage to hold par chali jayegi. Ye sirf tab kaam karta hai jab app default dialer ho - warna hold nahi lagega aur call chalti rahegi.");
+
+        LinearLayout tileBox = new LinearLayout(this);
+        tileBox.setOrientation(LinearLayout.VERTICAL);
+        tileBox.setPadding(0, dp(10), 0, dp(10));
+        LinearLayout tileTop = new LinearLayout(this);
+        tileTop.setOrientation(LinearLayout.HORIZONTAL);
+        tileTop.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tileLbl = new TextView(this);
+        tileLbl.setText("Quick tile (shade se on/off)");
+        tileLbl.setTextColor(TEXT);
+        tileLbl.setTextSize(14f);
+        tileTop.addView(tileLbl, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button tileBtn = pill("Tile add karo");
+        tileTop.addView(tileBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
+        tileBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                addTile();
+            }
+        });
+        tileBox.addView(tileTop);
+        TextView tileHint = new TextView(this);
+        tileHint.setText("Tile ko on/off app se control nahi kar sakte - wo phone ke shade me hota hai. Android 13+ par button seedha add kar dega; warna shade kholo, edit (pencil) dabao, Call Loop tile add karo.");
+        tileHint.setTextColor(MUTED);
+        tileHint.setTextSize(11f);
+        tileHint.setPadding(0, dp(6), 0, 0);
+        tileBox.addView(tileHint);
+        cFeat.addView(tileBox);
+
+        toggleRow(cFeat, T_BOOT, "Restart ke baad chalu",
+                "Phone restart ho aur loop pehle chalu tha to apne aap shuru ho jayega.");
+
+        root.addView(cFeat);
 
         LinearLayout cTheme = card();
         cTheme.addView(caption("THEME"));
@@ -821,12 +1002,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     }
 
     private void refreshMode() {
-        if (cardModeBtn != null) {
-            styleMode(cardModeBtn, false);
-        }
-        if (notifModeBtn != null) {
-            styleMode(notifModeBtn, true);
-        }
+        styleMode(cardModeBtn, !notifOnly);
+        styleMode(notifModeBtn, notifOnly);
     }
 
     private void styleMode(Button b, boolean on) {
