@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.StatusBarManager;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -32,16 +33,18 @@ import java.util.List;
 
 public class MainActivity extends Activity implements CallLoopService.Listener {
 
-    private static final int TOP = 0xFF102234;
-    private static final int MID = 0xFF08111B;
-    private static final int BOT = 0xFF04080D;
-    private static final int GLASS = 0xFF13243A;
-    private static final int GLASS_LINE = 0xFF1E3450;
-    private static final int ACCENT = 0xFF35D6A0;
-    private static final int RED = 0xFFFF5C63;
-    private static final int TEXT = 0xFFEAF3FB;
-    private static final int MUTED = 0xFF93A9BF;
-    private static final int DARK = 0xFF05202F;
+    private static int TOP = 0xFF102234;
+    private static int MID = 0xFF08111B;
+    private static int BOT = 0xFF04080D;
+    private static int GLASS = 0xFF13243A;
+    private static int GLASS_LINE = 0xFF1E3450;
+    private static int ACCENT = 0xFF35D6A0;
+    private static int RED = 0xFFFF5C63;
+    private static int TEXT = 0xFFEAF3FB;
+    private static int MUTED = 0xFF93A9BF;
+    private static int DARK = 0xFF05202F;
+    private static int HINT = 0xFF4F6579;
+    private static int PILL = 0xFF1B2E45;
 
     private static final int REQ_CALL = 41;
     private static final int REQ_ROLE = 42;
@@ -86,6 +89,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        applyTheme(this);
         buildUi();
         loadPrefs();
     }
@@ -152,7 +156,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         EditText e = new EditText(this);
         e.setHint(hint);
         e.setTextColor(TEXT);
-        e.setHintTextColor(0xFF4F6579);
+        e.setHintTextColor(HINT);
         e.setTextSize(24f);
         e.setTypeface(Typeface.DEFAULT_BOLD);
         e.setInputType(type);
@@ -171,7 +175,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         b.setMinHeight(0);
         b.setPadding(dp(16), 0, dp(16), 0);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF1B2E45);
+        g.setColor(PILL);
         g.setCornerRadius(dp(16));
         g.setStroke(dp(1), GLASS_LINE);
         b.setBackground(g);
@@ -200,6 +204,44 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         label.setTextSize(14f);
         row.addView(label);
         return row;
+    }
+
+
+    private void applyTheme(Context ctx) {
+        int mode = ctx.getSharedPreferences("loop", MODE_PRIVATE).getInt("theme", 0);
+        boolean dark = mode == 1;
+        if (mode == 0) {
+            int night = ctx.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            dark = night == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        }
+        if (dark) {
+            TOP = 0xFF102234;
+            MID = 0xFF08111B;
+            BOT = 0xFF04080D;
+            GLASS = 0xFF13243A;
+            GLASS_LINE = 0xFF1E3450;
+            ACCENT = 0xFF35D6A0;
+            RED = 0xFFFF5C63;
+            TEXT = 0xFFEAF3FB;
+            MUTED = 0xFF93A9BF;
+            DARK = 0xFF05202F;
+            HINT = 0xFF4F6579;
+            PILL = 0xFF1B2E45;
+        } else {
+            TOP = 0xFFF7F9FC;
+            MID = 0xFFEFF3F8;
+            BOT = 0xFFE6EBF2;
+            GLASS = 0xFFFFFFFF;
+            GLASS_LINE = 0xFFD9E1EB;
+            ACCENT = 0xFF0E7C5A;
+            RED = 0xFFC5221F;
+            TEXT = 0xFF16202B;
+            MUTED = 0xFF5C6B7A;
+            DARK = 0xFF0B1B2B;
+            HINT = 0xFF8A97A6;
+            PILL = 0xFFE7EDF5;
+        }
     }
 
     private void buildUi() {
@@ -511,6 +553,42 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
 
         root.addView(cFeat);
 
+        LinearLayout cTheme = card();
+        cTheme.addView(caption("THEME"));
+        TextView themeHint = new TextView(this);
+        themeHint.setText("App bhar me lagu hota hai - restart ke baad bhi yaad rahega");
+        themeHint.setTextColor(MUTED);
+        themeHint.setTextSize(11f);
+        cTheme.addView(themeHint);
+        LinearLayout seg = new LinearLayout(this);
+        seg.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams segLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        segLp.topMargin = dp(10);
+        seg.setLayoutParams(segLp);
+        int curTheme = getSharedPreferences("loop", MODE_PRIVATE).getInt("theme", 0);
+        String[] tnames = {"System", "Dark", "Light"};
+        for (int i = 0; i < 3; i++) {
+            final int mode = i;
+            Button tb = pill(tnames[i]);
+            if (curTheme == i) {
+                tb.setTextColor(ACCENT);
+            }
+            tb.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    getSharedPreferences("loop", MODE_PRIVATE).edit().putInt("theme", mode).apply();
+                    recreate();
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            lp.rightMargin = dp(6);
+            seg.addView(tb, lp);
+        }
+        cTheme.addView(seg);
+        root.addView(cTheme);
+
         refreshStart();
         refreshMode();
         refreshRole();
@@ -811,7 +889,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
 
     private void styleMode(Button b, boolean on) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(on ? ACCENT : 0xFF1B2E45);
+        g.setColor(on ? ACCENT : PILL);
         g.setCornerRadius(dp(16));
         g.setStroke(dp(1), on ? ACCENT : GLASS_LINE);
         b.setBackground(g);
