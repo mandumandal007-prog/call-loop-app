@@ -74,6 +74,7 @@ public class InCallActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle saved) {
+        try {
         super.onCreate(saved);
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
@@ -84,6 +85,10 @@ public class InCallActivity extends Activity {
         }
         build();
         handle(getIntent());
+    
+        } catch (Throwable t) {
+            android.util.Log.e("CallLoop", "incall activity create", t);
+        }
     }
 
     @Override
