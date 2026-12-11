@@ -683,24 +683,11 @@ public class CallLoopService extends Service {
         int cutInk = night ? 0xFFFF8A8A : 0xFFC5221F;
         int onInk = 0xFFFFFFFF;
 
-        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_loop);
+        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_loop_wait);
         rv.setTextViewText(R.id.nt_title, title == null ? "Call Loop" : title);
         rv.setTextViewText(R.id.nt_sub, text == null ? "" : text);
         rv.setTextColor(R.id.nt_title, ink);
         rv.setTextColor(R.id.nt_sub, muted);
-
-        rv.setInt(R.id.nt_mute, "setBackgroundResource", liveMute ? R.drawable.pill_on : pillIdle);
-        rv.setImageViewResource(R.id.nt_mute_ico, liveMute ? R.drawable.ic_mic_off : R.drawable.ic_mic);
-        rv.setInt(R.id.nt_mute_ico, "setColorFilter", liveMute ? onInk : ink);
-        rv.setTextColor(R.id.nt_mute_tx, liveMute ? onInk : ink);
-        rv.setTextViewText(R.id.nt_mute_tx, liveMute ? "Unmute" : "Mute");
-        rv.setOnClickPendingIntent(R.id.nt_mute, mutePi);
-
-        rv.setInt(R.id.nt_spk, "setBackgroundResource", liveSpeaker ? R.drawable.pill_on : pillIdle);
-        rv.setInt(R.id.nt_spk_ico, "setColorFilter", liveSpeaker ? onInk : ink);
-        rv.setTextColor(R.id.nt_spk_tx, liveSpeaker ? onInk : ink);
-        rv.setTextViewText(R.id.nt_spk_tx, "Speaker");
-        rv.setOnClickPendingIntent(R.id.nt_spk, spkPi);
 
         rv.setInt(R.id.nt_cut, "setBackgroundResource", pillCut);
         rv.setInt(R.id.nt_cut_ico, "setColorFilter", cutInk);
