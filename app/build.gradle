@@ -1,48 +1,48 @@
 plugins {
-    id 'com.android.application'
+ id 'com.android.application'
 }
 
 android {
-    namespace 'com.mandu.callloop'
-    compileSdk 34
+ namespace 'com.mandu.callloop'
+ compileSdk 34
 
-    defaultConfig {
-        applicationId "com.mandu.callloop"
-        minSdk 23
-        targetSdk 33
-        versionCode 13
-        versionName "1.37"
-    }
+ defaultConfig {
+ applicationId "com.mandu.callloop"
+ minSdk 23
+ targetSdk 33
+ versionCode 14
+ versionName "1.37.1"
+ }
 
-    signingConfigs {
-        stable {
-            storeFile file("../keystore.jks")
-            storePassword "callloop123"
-            keyAlias "callloop"
-            keyPassword "callloop123"
-        }
-    }
+ signingConfigs {
+ stable {
+ storeFile file("../keystore.jks")
+ storePassword "callloop123"
+ keyAlias "callloop"
+ keyPassword "callloop123"
+ }
+ }
 
-    buildTypes {
-        debug {
-            if (file("../keystore.jks").exists()) {
-                signingConfig signingConfigs.stable
-            }
-        }
-        release {
-            minifyEnabled false
-        }
-    }
+ buildTypes {
+ debug {
+ if (file("../keystore.jks").exists()) {
+ signingConfig signingConfigs.stable
+ }
+ }
+ release {
+ minifyEnabled false
+ }
+ }
 
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
+ compileOptions {
+ sourceCompatibility JavaVersion.VERSION_17
+ targetCompatibility JavaVersion.VERSION_17
+ }
 
-    lint {
-        abortOnError false
-        checkReleaseBuilds false
-    }
+ lint {
+ abortOnError false
+ checkReleaseBuilds false
+ }
 }
 
 dependencies {
