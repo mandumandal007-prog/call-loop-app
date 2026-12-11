@@ -215,6 +215,17 @@ public class CallLoopService extends Service {
                 if (prefBool("muteCall", false)) {
                     muteOn(true);
                 }
+                if (prefBool("speakerCall", false)) {
+                    speakerOn(true);
+                }
+                if (prefBool("holdCall", false)) {
+                    if (!holdsDialerRole()) {
+                        say("Hold nahi laga - default dialer chahiye",
+                                "Call #" + n + ": hold ke liye default dialer chahiye");
+                    } else if (!DialerInCallService.holdNow(true)) {
+                        say("Hold nahi laga", "Call #" + n + ": hold fail hua");
+                    }
+                }
                 int cut = prefBool("autoCutOn", false) ? prefInt("autoCutSec", 30) : 0;
                 if (cut < 5) {
                     cut = 0;
@@ -238,6 +249,7 @@ public class CallLoopService extends Service {
                     sleep(600);
                 }
                 muteOn(false);
+                speakerOn(false);
                 say("Call #" + n + " khatam", "Call #" + n + " khatam  " + now());
             } else {
                 say("Call #" + n + " connect nahi hua", "Call #" + n + " connect nahi hua  " + now());
@@ -305,6 +317,20 @@ public class CallLoopService extends Service {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am != null) {
                 am.setMicrophoneMute(on);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void speakerOn(boolean on) {
+        try {
+            if (holdsDialerRole()) {
+                DialerInCallService.speakerNow(on);
+                return;
+            }
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                am.setSpeakerphoneOn(on);
             }
         } catch (Throwable ignored) {
         }
