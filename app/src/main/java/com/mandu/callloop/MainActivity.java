@@ -31,8 +31,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private static final int TOP = 0xFF102234;
     private static final int MID = 0xFF08111B;
     private static final int BOT = 0xFF04080D;
-    private static final int GLASS = 0x1FFFFFFF;
-    private static final int GLASS_LINE = 0x33FFFFFF;
+    private static final int GLASS = 0xFF13243A;
+    private static final int GLASS_LINE = 0xFF1E3450;
     private static final int ACCENT = 0xFF35D6A0;
     private static final int RED = 0xFFFF5C63;
     private static final int TEXT = 0xFFEAF3FB;
@@ -103,6 +103,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(glass());
+        box.setElevation(dp(6));
         box.setPadding(dp(18), dp(16), dp(18), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -145,7 +146,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         b.setMinHeight(0);
         b.setPadding(dp(16), 0, dp(16), 0);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0x26FFFFFF);
+        g.setColor(0xFF1B2E45);
         g.setCornerRadius(dp(16));
         g.setStroke(dp(1), GLASS_LINE);
         b.setBackground(g);
