@@ -1,4 +1,4 @@
-// build 1.38 (in-call layout)
+// build 1.46
 plugins {
  id 'com.android.application'
 }
@@ -11,8 +11,8 @@ android {
  applicationId "com.mandu.callloop"
  minSdk 23
  targetSdk 33
- versionCode 22
- versionName "1.46"
+ versionCode 14
+ versionName "1.37.1"
  }
 
  signingConfigs {
