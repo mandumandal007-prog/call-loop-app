@@ -736,17 +736,22 @@ public class CallLoopService extends Service {
  int cutInk = night ? 0xFFFF8A8A : 0xFFC5221F;
  int onInk = 0xFFFFFFFF;
 
- RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_loop_wait);
- rv.setTextViewText(R.id.nt_title, title == null ? "Call Loop" : title);
- rv.setTextViewText(R.id.nt_sub, text == null ? "" : text);
- rv.setTextColor(R.id.nt_title, ink);
- rv.setTextColor(R.id.nt_sub, muted);
-
- rv.setInt(R.id.nt_cut, "setBackgroundResource", pillCut);
- rv.setInt(R.id.nt_cut_ico, "setColorFilter", cutInk);
- rv.setTextColor(R.id.nt_cut_tx, cutInk);
- rv.setTextViewText(R.id.nt_cut_tx, "STOP");
- rv.setOnClickPendingIntent(R.id.nt_cut, stopPi);
+ RemoteViews rv = null;
+ try {
+  rv = new RemoteViews(getPackageName(), R.layout.notif_loop_wait);
+  rv.setTextViewText(R.id.nt_title, title == null ? "Call Loop" : title);
+  rv.setTextViewText(R.id.nt_sub, text == null ? "" : text);
+  rv.setTextColor(R.id.nt_title, ink);
+  rv.setTextColor(R.id.nt_sub, muted);
+ 
+  rv.setInt(R.id.nt_cut, "setBackgroundResource", pillCut);
+  rv.setInt(R.id.nt_cut_ico, "setColorFilter", cutInk);
+  rv.setTextColor(R.id.nt_cut_tx, cutInk);
+  rv.setTextViewText(R.id.nt_cut_tx, "STOP");
+  rv.setOnClickPendingIntent(R.id.nt_cut, stopPi);
+ } catch (Throwable t) {
+ rv = null;
+ }
 
  Notification.Builder b;
  if (Build.VERSION.SDK_INT >= 26) {
@@ -760,10 +765,12 @@ public class CallLoopService extends Service {
  .setOngoing(true)
  .setOnlyAlertOnce(true)
  .setShowWhen(false)
- .setContentIntent(pi)
- .setCustomContentView(rv)
+ .setContentIntent(pi);
+ if (rv != null) {
+ b.setCustomContentView(rv)
  .setCustomBigContentView(rv)
  .setStyle(new Notification.DecoratedCustomViewStyle());
+ }
  if (Build.VERSION.SDK_INT < 26) {
  b.setPriority(Notification.PRIORITY_LOW);
  }
