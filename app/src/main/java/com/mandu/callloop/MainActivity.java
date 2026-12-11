@@ -239,8 +239,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         c3.addView(maxIn);
         root.addView(c3);
 
-        LinearLayout c4 = card();
-        c4.addView(caption("CALL KE WAQT SCREEN"));
+        LinearLayout cMode = card();
+        cMode.addView(caption("CALL KE WAQT SCREEN"));
         LinearLayout mrow = new LinearLayout(this);
         mrow.setOrientation(LinearLayout.HORIZONTAL);
         cardModeBtn = pill("Full card");
@@ -265,14 +265,14 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 savePrefs();
             }
         });
-        c4.addView(mrow);
+        cMode.addView(mrow);
         TextView modeHint = new TextView(this);
         modeHint.setText("Full card: app ka apna call card upar aayega. Sirf notification: call lagne ke baad phone home chala jayega, sirf notification dikhega.");
         modeHint.setTextColor(MUTED);
         modeHint.setTextSize(11f);
         modeHint.setPadding(0, dp(10), 0, 0);
-        c4.addView(modeHint);
-        root.addView(c4);
+        cMode.addView(modeHint);
+        root.addView(cMode);
 
         startBtn = new Button(this);
         startBtn.setText("START");
