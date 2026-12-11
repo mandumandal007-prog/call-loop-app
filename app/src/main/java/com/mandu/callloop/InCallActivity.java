@@ -386,7 +386,7 @@ public class InCallActivity extends Activity {
  rowB.setPadding(0, dp(10), 0, 0);
 
  muteBtn = roundButton(R.drawable.ic_mic, 0xFF16283C, 0xFFEAF3FB, 58);
- muteIco = (ImageView) ((FrameLayout) muteBtn).getChildAt(0);
+ muteIco = iconOf(muteBtn);
  spkBtn = roundButton(R.drawable.ic_spk, 0xFF16283C, 0xFFEAF3FB, 58);
  keypadBtn = roundButton(R.drawable.ic_keypad, 0xFF16283C, 0xFFEAF3FB, 58);
  holdBtn = roundButton(R.drawable.ic_hold, 0xFF16283C, 0xFFEAF3FB, 58);
@@ -676,7 +676,38 @@ public class InCallActivity extends Activity {
  v.setBackground(g);
  }
 
+ private ImageView iconOf(View v) {
+ try {
+ if (v instanceof ImageView) {
+ return (ImageView) v;
+ }
+ if (v instanceof FrameLayout) {
+ FrameLayout f = (FrameLayout) v;
+ for (int i = 0; i < f.getChildCount(); i++) {
+ View ch = f.getChildAt(i);
+ if (ch instanceof ImageView) {
+ return (ImageView) ch;
+ }
+ }
+ }
+ } catch (Throwable ignored) {
+ }
+ return null;
+ }
+
  private void refresh() {
+ try {
+ refreshInner();
+ } catch (Throwable t) {
+ LoopApp.saveCrash(this, t);
+ try {
+ tick.removeCallbacks(beat);
+ } catch (Throwable ignored) {
+ }
+ }
+ }
+
+ private void refreshInner() {
  Call c = DialerInCallService.current();
  if (c == null) {
  finish();
@@ -711,11 +742,19 @@ public class InCallActivity extends Activity {
  boolean running = CallLoopService.isRunning();
  String line = CallLoopService.cardStatus();
  if (running) {
+ if (loopTxt != null) {
  loopTxt.setText(line == null || line.isEmpty() ? "Loop chalu hai" : line);
+ }
+ if (ring != null) {
  ring.start();
+ }
  } else {
+ if (loopTxt != null) {
  loopTxt.setText("Loop band hai");
+ }
+ if (ring != null) {
  ring.stop();
+ }
  }
 
  boolean held = DialerInCallService.isHeld();
@@ -724,18 +763,36 @@ public class InCallActivity extends Activity {
  boolean muted = DialerInCallService.isMuted();
  boolean speaker = DialerInCallService.isSpeaker();
  styleRound(muteBtn, muted);
+ if (muteIco == null) {
+ muteIco = iconOf(muteBtn);
+ }
+ if (muteIco != null) {
  muteIco.setColorFilter(muted ? 0xFF05202F : 0xFFEAF3FB);
  muteIco.setImageResource(muted ? R.drawable.ic_mic_off : R.drawable.ic_mic);
+ }
  styleRound(spkBtn, speaker);
+ if (spkIco == null) {
+ spkIco = iconOf(spkBtn);
+ }
+ if (spkIco != null) {
  spkIco.setColorFilter(speaker ? 0xFF05202F : 0xFFEAF3FB);
+ }
 
  boolean showRing = ringing;
+ if (answerBtn != null) {
  answerBtn.setVisibility(showRing ? View.VISIBLE : View.GONE);
+ }
+ if (declineBtn != null) {
  declineBtn.setVisibility(showRing ? View.VISIBLE : View.GONE);
+ }
+ if (endBtn != null) {
  endBtn.setVisibility(showRing ? View.GONE : View.VISIBLE);
+ }
  if (gridRow != null) {
  gridRow.setVisibility(showRing ? View.GONE : View.VISIBLE);
  }
+ if (loopBtn != null) {
  loopBtn.setVisibility(running && !showRing ? View.VISIBLE : View.GONE);
+ }
  }
 }
