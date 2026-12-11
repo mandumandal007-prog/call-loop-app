@@ -78,6 +78,9 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private Button notifModeBtn;
     private TextView roleTxt;
     private Button roleBtn;
+    private TextView muteChip;
+    private TextView spkChip;
+    private boolean liveTickStarted = false;
     private final List<String> lines = new ArrayList<String>();
     private final Button[] toggles = new Button[6];
     private final boolean[] flags = new boolean[6];
@@ -90,6 +93,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         applyTheme(this);
+        startLiveTick();
         buildUi();
         loadPrefs();
     }
@@ -244,6 +248,61 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         }
     }
 
+    private TextView liveChip(String label) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(13f);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setGravity(Gravity.CENTER);
+        styleChip(t, false);
+        return t;
+    }
+
+    private void styleChip(TextView t, boolean on) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(on ? ACCENT : PILL);
+        g.setCornerRadius(dp(20));
+        g.setStroke(dp(1), GLASS_LINE);
+        t.setBackground(g);
+        t.setTextColor(on ? DARK : TEXT);
+    }
+
+    private void refreshLive() {
+        if (muteChip == null || spkChip == null) {
+            return;
+        }
+        boolean m = CallLoopService.liveMute;
+        muteChip.setText(m ? "Unmute" : "Mute");
+        styleChip(muteChip, m);
+        styleChip(spkChip, CallLoopService.liveSpeaker);
+    }
+
+    private void sendLoop(String action) {
+        try {
+            Intent i = new Intent(this, CallLoopService.class);
+            i.setAction(action);
+            startService(i);
+        } catch (Throwable t) {
+            toast("Control nahi chala");
+        }
+        refreshLive();
+    }
+
+    private void startLiveTick() {
+        if (liveTickStarted) {
+            return;
+        }
+        liveTickStarted = true;
+        final android.os.Handler h = new android.os.Handler();
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                refreshLive();
+                h.postDelayed(this, 800);
+            }
+        }, 800);
+    }
+
     private void buildUi() {
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{TOP, MID, BOT});
@@ -308,6 +367,29 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
             }
         });
         topBox.addView(roleRow);
+
+        LinearLayout liveRow = new LinearLayout(this);
+        liveRow.setOrientation(LinearLayout.HORIZONTAL);
+        liveRow.setPadding(dp(18), dp(8), dp(18), 0);
+        muteChip = liveChip("Mute");
+        muteChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                sendLoop(CallLoopService.ACTION_MUTE);
+            }
+        });
+        liveRow.addView(muteChip, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        spkChip = liveChip("Speaker");
+        spkChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                sendLoop(CallLoopService.ACTION_SPEAKER);
+            }
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        slp.leftMargin = dp(8);
+        liveRow.addView(spkChip, slp);
+        topBox.addView(liveRow);
         outer.addView(topBox, 0);
 
 
