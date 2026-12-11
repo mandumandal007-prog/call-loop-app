@@ -113,7 +113,10 @@ public class CallLoopService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(NOTIF_ID, buildNotification("Call Loop", "Taiyaar hai"));
+        try {
+            startForeground(NOTIF_ID, buildNotification("Call Loop", "Taiyaar hai"));
+        } catch (Throwable ignored) {
+        }
         String action = intent == null ? null : intent.getAction();
 
         if (ACTION_STOP.equals(action)) {
@@ -683,7 +686,26 @@ public class CallLoopService extends Service {
         int cutInk = night ? 0xFFFF8A8A : 0xFFC5221F;
         int onInk = 0xFFFFFFFF;
 
-        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_loop_wait);
+        RemoteViews rv = null;
+        try {
+            rv = new RemoteViews(getPackageName(), R.layout.notif_loop_wait);
+        } catch (Throwable t) {
+            rv = null;
+        }
+        if (rv == null) {
+            Notification.Builder plain = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(this, CHANNEL)
+                    : new Notification.Builder(this);
+            plain.setContentTitle(title == null ? "Call Loop" : title)
+                    .setContentText(text == null ? "" : text)
+                    .setSmallIcon(R.drawable.ic_fg)
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setContentIntent(pi)
+                    .addAction(new Notification.Action.Builder(
+                            Icon.createWithResource(this, R.drawable.ic_fg), "STOP", stopPi).build());
+            return plain.build();
+        }
         rv.setTextViewText(R.id.nt_title, title == null ? "Call Loop" : title);
         rv.setTextViewText(R.id.nt_sub, text == null ? "" : text);
         rv.setTextColor(R.id.nt_title, ink);
