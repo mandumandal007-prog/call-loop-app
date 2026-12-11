@@ -476,7 +476,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         root.addView(c3);
 
         LinearLayout cMode = card();
-        cMode.addView(caption("CALL KE WAQT SCREEN"));
+        cMode.addView(caption("LOOP KE WAQT APP KI SCREEN"));
         LinearLayout mrow = new LinearLayout(this);
         mrow.setOrientation(LinearLayout.HORIZONTAL);
         cardModeBtn = pill("Full card");
@@ -503,12 +503,49 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         });
         cMode.addView(mrow);
         TextView modeHint = new TextView(this);
-        modeHint.setText("Full card: app ka apna call card upar aayega. Sirf notification: call lagne ke baad phone home chala jayega, sirf notification dikhega.");
+        modeHint.setText("Ye sirf loop ki call par lagta hai - incoming call par nahi. Full card: loop ki call par app ka card upar aayega. Sirf notification: phone home chala jayega, sirf notification dikhega.");
         modeHint.setTextColor(MUTED);
         modeHint.setTextSize(11f);
         modeHint.setPadding(0, dp(10), 0, 0);
         cMode.addView(modeHint);
         root.addView(cMode);
+
+        LinearLayout cIncoming = card();
+        cIncoming.addView(caption("CALL AANE PAR"));
+        TextView inHint = new TextView(this);
+        inHint.setText("Koi bhi call aaye to kaisa dikhe. Full screen: call screen khud khulti hai. Sirf notification: upar banner, Answer aur Decline ke saath.");
+        inHint.setTextColor(MUTED);
+        inHint.setTextSize(11f);
+        cIncoming.addView(inHint);
+        LinearLayout inSeg = new LinearLayout(this);
+        inSeg.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams inLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        inLp.topMargin = dp(10);
+        inSeg.setLayoutParams(inLp);
+        final int curIn = getSharedPreferences("loop", MODE_PRIVATE).getInt("incomingUi", 0);
+        String[] inNames = {"Full screen", "Notification"};
+        for (int i = 0; i < 2; i++) {
+            final int mode = i;
+            Button ib = pill(inNames[i]);
+            if (curIn == i) {
+                ib.setTextColor(ACCENT);
+            }
+            ib.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    getSharedPreferences("loop", MODE_PRIVATE).edit().putInt("incomingUi", mode).apply();
+                    recreate();
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            lp.rightMargin = dp(6);
+            inSeg.addView(ib, lp);
+        }
+        cIncoming.addView(inSeg);
+        root.addView(cIncoming);
+
 
 
 
@@ -634,42 +671,6 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 "Phone restart ho aur loop pehle chalu tha to apne aap shuru ho jayega.");
 
         root.addView(cFeat);
-
-        LinearLayout cIncoming = card();
-        cIncoming.addView(caption("INCOMING CALL"));
-        TextView inHint = new TextView(this);
-        inHint.setText("Full screen call UI ya sirf upar banner - dono me Answer aur Decline rehte hain.");
-        inHint.setTextColor(MUTED);
-        inHint.setTextSize(11f);
-        cIncoming.addView(inHint);
-        LinearLayout inSeg = new LinearLayout(this);
-        inSeg.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams inLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        inLp.topMargin = dp(10);
-        inSeg.setLayoutParams(inLp);
-        final int curIn = getSharedPreferences("loop", MODE_PRIVATE).getInt("incomingUi", 0);
-        String[] inNames = {"Full screen", "Notification"};
-        for (int i = 0; i < 2; i++) {
-            final int mode = i;
-            Button ib = pill(inNames[i]);
-            if (curIn == i) {
-                ib.setTextColor(ACCENT);
-            }
-            ib.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    getSharedPreferences("loop", MODE_PRIVATE).edit().putInt("incomingUi", mode).apply();
-                    recreate();
-                }
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-            lp.rightMargin = dp(6);
-            inSeg.addView(ib, lp);
-        }
-        cIncoming.addView(inSeg);
-        root.addView(cIncoming);
 
         LinearLayout cTheme = card();
         cTheme.addView(caption("THEME"));
