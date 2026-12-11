@@ -304,6 +304,7 @@ public class CallLoopService extends Service {
  long cycleMs = intervalSec * 1000L;
  boolean connected = false;
  boolean cutDone = false;
+ long connAt = placedAt;
  while (!stopFlag) {
  trackBusy();
  long el = activeSince(placedAt);
@@ -313,6 +314,7 @@ public class CallLoopService extends Service {
  boolean up = inCall();
  if (up && !connected) {
  connected = true;
+ connAt = SystemClock.elapsedRealtime();
  onConnected(n);
  }
  if (!up && !cutByApp) {
@@ -320,7 +322,8 @@ public class CallLoopService extends Service {
  break;
  }
  }
- if (up && autoCutDue(cutDone, placedAt)) {
+ long cutBase = prefBool("cutFromConnect", true) ? connAt : placedAt;
+ if (up && connected && autoCutDue(cutDone, cutBase)) {
  cutDone = true;
  if (doAutoCut(n)) {
  cutByApp = true;
