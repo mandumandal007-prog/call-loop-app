@@ -38,7 +38,11 @@ public final class CommandParser {
                 if (sb.length() > 0) {
                     sb.append(", ");
                 }
-                sb.append("har ").append(num(gapValue)).append(gapIsMinutes ? " minute" : " second");
+                if (gapIsMinutes && gapValue.doubleValue() >= 60 && gapValue.doubleValue() % 60 == 0) {
+                    sb.append("har ").append(num(gapValue.doubleValue() / 60)).append(" ghante");
+                } else {
+                    sb.append("har ").append(num(gapValue)).append(gapIsMinutes ? " minute" : " second");
+                }
             }
             if (maxCalls != null) {
                 if (sb.length() > 0) {

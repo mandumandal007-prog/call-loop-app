@@ -332,7 +332,6 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         GradientDrawable g = new GradientDrawable();
         g.setColor(on ? ACCENT : PILL);
         g.setCornerRadius(dp(20));
-        g.setStroke(dp(1), GLASS_LINE);
         t.setBackground(g);
         t.setTextColor(on ? DARK : TEXT);
     }
