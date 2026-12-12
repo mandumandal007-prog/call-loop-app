@@ -32,6 +32,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class MainActivity extends Activity implements CallLoopService.Listener {
 
@@ -46,7 +47,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private static int MUTED = 0xFF93A9BF;
     private static int DARK = 0xFF05202F;
     private static int HINT = 0xFF4F6579;
-    private static int PILL = 0xFF1B2E45;
+    private static int PILL = 0xFF22384F;
 
     private static final int REQ_CALL = 41;
     private static final int REQ_ROLE = 42;
@@ -65,6 +66,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private static final int T_SETTLE = 11;
     private static final int T_FAILSTOP = 12;
     private static final int T_CRASHSHARE = 13;
+    private static final int T_CMD = 14;
 
     private EditText numIn;
     private EditText gapIn;
@@ -92,12 +94,17 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     private TextView spkChip;
     private boolean liveTickStarted = false;
     private final List<String> lines = new ArrayList<String>();
-    private final Button[] toggles = new Button[14];
-    private final boolean[] flags = new boolean[14];
+    private final Button[] toggles = new Button[15];
+    private final boolean[] flags = new boolean[15];
     private EditText cutSecIn;
     private Button mode1Btn;
     private Button mode2Btn;
     private int timerMode = 2;
+    private EditText cmdIn;
+    private TextView cmdOut;
+    private LinearLayout cmdArea;
+    private LinearLayout cmdAct;
+    private CommandParser.Result cmdPreview;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -245,7 +252,6 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         GradientDrawable g = new GradientDrawable();
         g.setColor(PILL);
         g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), GLASS_LINE);
         b.setBackground(g);
         return b;
     }
@@ -533,6 +539,105 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
 
         root.addView(c2);
 
+        LinearLayout cCmd = card();
+        cCmd.addView(caption("COMMAND BOX (OFFLINE)"));
+        toggleRow(cCmd, T_CMD, "Command box",
+                "Likh kar setting badlo. Sab kuch phone me hi hota hai - internet, key ya mic nahi lagta.");
+
+        cmdArea = new LinearLayout(this);
+        cmdArea.setOrientation(LinearLayout.VERTICAL);
+        cmdArea.setPadding(0, dp(10), 0, 0);
+
+        cmdIn = new EditText(this);
+        cmdIn.setHint("jaise: 1991 par har 5 minute, 10 call, speaker on");
+        cmdIn.setTextColor(TEXT);
+        cmdIn.setHintTextColor(HINT);
+        cmdIn.setTextSize(15f);
+        cmdIn.setBackground(glass());
+        cmdIn.setPadding(dp(12), dp(10), dp(12), dp(10));
+        cmdIn.setMinLines(2);
+        cmdIn.setGravity(Gravity.TOP | Gravity.START);
+        cmdArea.addView(cmdIn);
+
+        Button cmdGo = pill("Samajh lo");
+        LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        goLp.topMargin = dp(10);
+        cmdArea.addView(cmdGo, goLp);
+
+        cmdOut = new TextView(this);
+        cmdOut.setTextSize(13f);
+        cmdOut.setTextColor(ACCENT);
+        cmdOut.setPadding(0, dp(10), 0, 0);
+        cmdOut.setVisibility(View.GONE);
+        cmdArea.addView(cmdOut);
+
+        cmdAct = new LinearLayout(this);
+        cmdAct.setOrientation(LinearLayout.HORIZONTAL);
+        cmdAct.setPadding(0, dp(10), 0, 0);
+        cmdAct.setVisibility(View.GONE);
+        Button cmdApply = pill("Apply");
+        cmdApply.setTextColor(DARK);
+        GradientDrawable applyBg = new GradientDrawable();
+        applyBg.setColor(ACCENT);
+        applyBg.setCornerRadius(dp(16));
+        cmdApply.setBackground(applyBg);
+        Button cmdCancel = pill("Cancel");
+        LinearLayout.LayoutParams half1 = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        half1.rightMargin = dp(8);
+        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        cmdAct.addView(cmdApply, half1);
+        cmdAct.addView(cmdCancel, half2);
+        cmdArea.addView(cmdAct);
+
+        cCmd.addView(cmdArea);
+        root.addView(cCmd);
+
+        cmdGo.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                cmdPreview = CommandParser.parse(cmdIn.getText().toString());
+                cmdOut.setVisibility(View.VISIBLE);
+                if (cmdPreview.isEmpty()) {
+                    cmdOut.setTextColor(RED);
+                    cmdOut.setText("samajh nahi aaya. Aise likho: 1991 par har 5 minute, 10 call, speaker on");
+                    cmdAct.setVisibility(View.GONE);
+                } else {
+                    cmdOut.setTextColor(ACCENT);
+                    cmdOut.setText("samajh gaya: " + cmdPreview.summary());
+                    cmdAct.setVisibility(View.VISIBLE);
+                }
+            }
+        });
+
+        cmdApply.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (cmdPreview == null || cmdPreview.isEmpty()) {
+                    return;
+                }
+                if (running) {
+                    toast("Loop chal raha hai - pehle band karo, phir setting lagao");
+                    return;
+                }
+                String done = cmdPreview.summary();
+                applyCommand(cmdPreview);
+                savePrefs();
+                cmdAct.setVisibility(View.GONE);
+                cmdOut.setTextColor(ACCENT);
+                cmdOut.setText("lag gaya: " + done);
+            }
+        });
+
+        cmdCancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                cmdAct.setVisibility(View.GONE);
+                cmdOut.setVisibility(View.GONE);
+                cmdPreview = null;
+            }
+        });
+
         LinearLayout c3 = card();
         c3.addView(caption("KITNI CALL KE BAAD RUKNA HAI  (0 = kabhi nahi)"));
         maxIn = field("0", InputType.TYPE_CLASS_NUMBER);
@@ -805,6 +910,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         refreshRole();
         refreshFeatures();
         refreshTimerMode();
+        refreshCmdBox();
     }
 
     private void toggleRow(LinearLayout parent, int which, String label, String hint) {
@@ -845,7 +951,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
     }
 
     private void refreshFeatures() {
-        for (int i = 0; i < 14; i++) {
+        for (int i = 0; i < 15; i++) {
             Button b = toggles[i];
             if (b == null) {
                 continue;
@@ -855,7 +961,63 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         }
     }
 
+    private void refreshCmdBox() {
+        if (cmdArea == null) {
+            return;
+        }
+        cmdArea.setVisibility(flags[T_CMD] ? View.VISIBLE : View.GONE);
+    }
+
+    private void applyCommand(CommandParser.Result r) {
+        if (r.phone != null) {
+            numIn.setText(r.phone);
+        }
+        if (r.gapValue != null) {
+            double g = r.gapValue.doubleValue();
+            gapIn.setText(g == Math.rint(g) ? String.valueOf((long) g) : String.valueOf(g));
+            if (r.gapIsMinutes != null) {
+                unitMinutes = r.gapIsMinutes.booleanValue();
+                unitBtn.setText(unitMinutes ? "minute" : "second");
+            }
+        }
+        if (r.maxCalls != null) {
+            maxIn.setText(String.valueOf(r.maxCalls.intValue()));
+        }
+        if (r.timerMode != null) {
+            timerMode = r.timerMode.intValue();
+            refreshTimerMode();
+        }
+        for (Map.Entry<String, Boolean> e : r.switches.entrySet()) {
+            String key = e.getKey();
+            int which = -1;
+            if ("dataCheck".equals(key)) {
+                which = T_DATA;
+            } else if ("autoCut".equals(key)) {
+                which = T_CUT;
+            } else if ("mute".equals(key)) {
+                which = T_MUTE;
+            } else if ("boot".equals(key)) {
+                which = T_BOOT;
+            } else if ("speaker".equals(key)) {
+                which = T_SPK;
+            } else if ("hold".equals(key)) {
+                which = T_HOLD;
+            } else if ("vibrate".equals(key)) {
+                which = T_VIBE;
+            } else if ("summary".equals(key)) {
+                which = T_SUM;
+            }
+            if (which >= 0) {
+                flags[which] = e.getValue().booleanValue();
+            }
+        }
+        refreshFeatures();
+    }
+
     private void onToggle(int which) {
+        if (which == T_CMD) {
+            refreshCmdBox();
+        }
         if (which == T_CUT && flags[T_CUT] && !canHangUp()) {
             toast("Auto-cut ke liye call cut permission do, ya default dialer banao");
             if (Build.VERSION.SDK_INT >= 28) {
@@ -1102,7 +1264,6 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         GradientDrawable g = new GradientDrawable();
         g.setColor(on ? ACCENT : PILL);
         g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), on ? ACCENT : GLASS_LINE);
         b.setBackground(g);
         b.setTextColor(on ? DARK : TEXT);
     }
@@ -1206,6 +1367,8 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
                 .putBoolean("settleDelay", flags[T_SETTLE])
                 .putBoolean("failStop", flags[T_FAILSTOP])
                 .putBoolean("crashShare", flags[T_CRASHSHARE])
+                .putBoolean("cmdBox", flags[T_CMD])
+                .putString("cmdText", cmdIn == null ? "" : cmdIn.getText().toString())
                 .putInt("autoCutSec", parseInt(cutSecIn.getText().toString(), 30))
                 .putInt("timerMode", timerMode)
                 .apply();
@@ -1232,6 +1395,10 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         flags[T_SETTLE] = p.getBoolean("settleDelay", true);
         flags[T_FAILSTOP] = p.getBoolean("failStop", true);
         flags[T_CRASHSHARE] = p.getBoolean("crashShare", true);
+        flags[T_CMD] = p.getBoolean("cmdBox", false);
+        if (cmdIn != null) {
+            cmdIn.setText(p.getString("cmdText", ""));
+        }
         cutSecIn.setText(String.valueOf(p.getInt("autoCutSec", 30)));
         timerMode = p.getInt("timerMode", 2);
         unitBtn.setText(unitMinutes ? "minute" : "second");
