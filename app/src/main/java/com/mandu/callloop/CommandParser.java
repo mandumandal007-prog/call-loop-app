@@ -71,6 +71,9 @@ public final class CommandParser {
     private static final Pattern P_NUM_WORD = Pattern.compile(
             "(?:number|numbar|no)\\s*[:\\-]?\\s*(\\+?\\d[\\d\\s\\-]{2,16}\\d)");
     private static final Pattern P_NUM_PLAIN = Pattern.compile("(\\+?\\d{10,13})");
+    private static final Pattern P_NUM_CALL = Pattern.compile(
+            "(?:call|dial|lagao|mila)\\s*(?:to\\s*|par\\s*)?(\\+?\\d{4,13})\\b");
+    private static final Pattern P_NUM_BARE = Pattern.compile("[+\\d\\s\\-]{4,20}");
 
     private static final Pattern P_INTERVAL = Pattern.compile(
             "(\\d+(?:\\.\\d+)?)\\s*(seconds?|secs?|sec|minutes?|mins?|min|ghante|ghanta|hours?|hrs?|hr)\\b");
@@ -168,10 +171,20 @@ public final class CommandParser {
             }
         }
         if (digits == null) {
+            m = P_NUM_CALL.matcher(s);
+            if (m.find()) {
+                digits = onlyDigits(m.group(1));
+            }
+        }
+        if (digits == null) {
             m = P_NUM_PLAIN.matcher(s);
             if (m.find()) {
                 digits = onlyDigits(m.group(1));
             }
+        }
+        if (digits == null && P_NUM_BARE.matcher(s).matches()) {
+            // the whole line is just a number, e.g. "1991"
+            digits = onlyDigits(s);
         }
         if (digits != null && digits.length() >= 4 && digits.length() <= 13) {
             r.phone = digits;
