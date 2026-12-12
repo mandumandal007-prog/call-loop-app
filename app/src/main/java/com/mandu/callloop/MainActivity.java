@@ -1403,5 +1403,7 @@ public class MainActivity extends Activity implements CallLoopService.Listener {
         unitBtn.setText(unitMinutes ? "minute" : "second");
         refreshFeatures();
         refreshTimerMode();
+        refreshMode();
+        refreshCmdBox();
     }
 }
